@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Support · psst</title>
+  <meta name="description" content="Get help with psst, the self-destructing secret message app for Slack.">
+  <link rel="canonical" href="https://psstmsg.com/support">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="psst">
+  <meta property="og:title" content="Support · psst">
+  <meta property="og:description" content="Get help with psst, the self-destructing secret message app for Slack.">
+  <meta property="og:url" content="https://psstmsg.com/support">
+  <meta name="twitter:card" content="summary">
+</head>
+<body>
+  <div class="wrap">
+    <header class="site">
+      <a class="logo" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#6d5692"/><path d="M7 11.5A2.5 2.5 0 0 1 9.5 9h13a2.5 2.5 0 0 1 2.5 2.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 7 20.5z" fill="none" stroke="#fff" stroke-width="2"/><path d="m8 11 8 6 8-6" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>psst</a>
+      <nav><a href="/#how">How it works</a><a href="/support">Support</a><a href="/privacy">Privacy</a></nav>
+    </header>
+    <main class="doc">
+      <h1>Support</h1>
+      <p>Email <a href="mailto:support@psstmsg.com">support@psstmsg.com</a> and we'll get back to you.</p>
+
+      <h2>Install</h2>
+      <p><a class="cta" href="https://app.psstmsg.com/auth/slack"><img alt="Add to Slack" height="40" width="139" src="https://platform.slack-edge.com/img/add_to_slack.png" srcset="https://platform.slack-edge.com/img/add_to_slack.png 1x, https://platform.slack-edge.com/img/add_to_slack@2x.png 2x"></a></p>
+      <p>Approve the permissions and you're done. psst asks for two: posting messages (<code>chat:write</code>) and the <code>/psst</code> command (<code>commands</code>).</p>
+
+      <h2>Use</h2>
+      <ul>
+        <li><code>/psst your message</code> sends a secret that expires in 7 days.</li>
+        <li><code>/psst</code> on its own opens a form where you can pick the expiry date, up to 30 days.</li>
+        <li>After reading a secret, click <b>Delete message</b> to remove it from your screen right away. Otherwise it disappears the next time Slack reloads.</li>
+      </ul>
+
+      <h2>Troubleshooting</h2>
+      <details><summary>"This Secret has already been retrieved or has expired"</summary><p>Someone has already opened it, or it passed its expiry date. Ask the sender to send a new one.</p></details>
+      <details><summary>psst asks me to reinstall</summary><p>Your workspace's installation is missing or was revoked. <a href="https://app.psstmsg.com/auth/slack">Install psst again</a>. It only takes a moment.</p></details>
+      <details><summary>/psst isn't recognized</summary><p>psst isn't installed in this workspace yet. A workspace admin may need to approve the install.</p></details>
+
+      <h2>Uninstall</h2>
+      <p>Remove psst from <b>Slack &rarr; Settings &amp; administration &rarr; Manage apps</b>. To have your workspace's installation record deleted from our servers too, email support.</p>
+    </main>
+
+    <footer class="site">
+      <span>&copy; 2026 psst &middot; <a href="https://psstmsg.com">psstmsg.com</a></span>
+      <span><a href="/support">Support</a> &middot; <a href="/privacy">Privacy</a> &middot; Based on the open-source <a href="https://github.com/neufeldtech/secretmessage-go">secretmessage</a> project</span>
+    </footer>
+  </div>
+</body>
+</html>

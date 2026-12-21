@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy · psst</title>
+  <meta name="description" content="What psst stores, for how long, and who it is shared with.">
+  <link rel="canonical" href="https://psstmsg.com/privacy">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="psst">
+  <meta property="og:title" content="Privacy Policy · psst">
+  <meta property="og:description" content="What psst stores, for how long, and who it is shared with.">
+  <meta property="og:url" content="https://psstmsg.com/privacy">
+  <meta name="twitter:card" content="summary">
+</head>
+<body>
+  <div class="wrap">
+    <header class="site">
+      <a class="logo" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#6d5692"/><path d="M7 11.5A2.5 2.5 0 0 1 9.5 9h13a2.5 2.5 0 0 1 2.5 2.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 7 20.5z" fill="none" stroke="#fff" stroke-width="2"/><path d="m8 11 8 6 8-6" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>psst</a>
+      <nav><a href="/#how">How it works</a><a href="/support">Support</a><a href="/privacy">Privacy</a></nav>
+    </header>
+    <main class="doc">
+      <h1>Privacy Policy</h1>
+      <p class="updated">Last updated December 22, 2026</p>
+      <p>psst ("we") is a Slack app for sending messages that delete themselves after being read once. This policy explains what data psst handles. In short: we keep as little as possible, for as short a time as possible.</p>
+
+      <h2>Secret messages</h2>
+      <ul>
+        <li>When you send a secret, we encrypt it with AES-GCM using a random key. <b>The key is never stored on our servers.</b> It is placed only in the Slack button attached to the envelope.</li>
+        <li>We store the encrypted text, under an identifier derived by hashing the key, so the stored data cannot be decrypted on its own.</li>
+        <li>When someone clicks <b>Read message</b>, Slack sends us the key. We fetch and delete the encrypted text in a single step, decrypt it, and return it to Slack as a private message for that person. We keep no copy.</li>
+        <li>Unread secrets are deleted automatically at their expiry time: 7 days by default, never more than 30.</li>
+        <li>The sender's Slack username is shown on the envelope. We do not store it.</li>
+      </ul>
+
+      <h2>Workspace installation</h2>
+      <p>When a workspace installs psst, we store the workspace ID, workspace name, the permissions granted, and the bot access token Slack issues. We need the token to open the <code>/psst</code> form. We keep this while psst is installed. Email <a href="mailto:support@psstmsg.com">support@psstmsg.com</a> to have it deleted.</p>
+
+      <h2>Logs</h2>
+      <p>Our server keeps short-lived operational logs (request time, path, status, IP address, and error details) to keep the service running and to investigate problems. Logs never contain message contents.</p>
+
+      <h2>Cookies and tracking</h2>
+      <p>This website uses no cookies, analytics, or trackers. During installation, the app sets one short-lived cookie to protect the Slack sign-in flow against forgery.</p>
+
+      <h2>Service providers</h2>
+      <ul>
+        <li><b>Slack</b> delivers commands and messages.</li>
+        <li><b>Fly.io</b> hosts the app server (United States).</li>
+        <li><b>Upstash</b> provides the encrypted message and installation storage (United States).</li>
+        <li><b>Cloudflare</b> hosts this website and provides DNS.</li>
+      </ul>
+      <p>We do not sell or share data with anyone else, and we do not use it for advertising.</p>
+
+      <h2>Changes and contact</h2>
+      <p>If this policy changes, we'll update the date above. Questions: <a href="mailto:support@psstmsg.com">support@psstmsg.com</a>.</p>
+    </main>
+
+    <footer class="site">
+      <span>&copy; 2026 psst &middot; <a href="https://psstmsg.com">psstmsg.com</a></span>
+      <span><a href="/support">Support</a> &middot; <a href="/privacy">Privacy</a> &middot; Based on the open-source <a href="https://github.com/neufeldtech/secretmessage-go">secretmessage</a> project</span>
+    </footer>
+  </div>
+</body>
+</html>
