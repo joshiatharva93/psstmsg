@@ -10,3 +10,7 @@ manifest.yaml
 secrets.json
 .devcontainer/.env
 .env*
+
+# Claude Code
+CLAUDE.md
+.env.example
