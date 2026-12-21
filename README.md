@@ -1,47 +1,32 @@
-# ⚠️ SHUTDOWN NOTICE ⚠️
+# psst
 
-> # **IMPORTANT: HOSTED SERVICE SHUTDOWN & REPOSITORY ARCHIVAL**
->
-> ## **The hosted service (secretmessage.xyz Slack app) will be shutting down after Dec 31st 2026 and this repo will be archived at that time as well.**
+Send self-destructing secret messages in Slack.
 
----
+`/psst the wifi password is hunter2`
 
-# Secret Message <img src="https://raw.githubusercontent.com/neufeldtech/secretmessage-website/main/html/images/logo.png" width="25px"></img>
+Everyone in the channel sees an envelope. The first person to open it reads the message privately (an ephemeral message only they can see), and the message is deleted for good. Unopened messages expire after 7 days by default (up to 30 days). Type `/psst` with no text to open a form where you can pick the expiry date.
 
+Website: [psstmsg.com](https://psstmsg.com)
 
+## How it keeps secrets secret
 
-#### Notice:
-Looking for the original code? Find it [HERE](https://github.com/neufeldtech/secret-message)
+- Each message is encrypted with AES-GCM using a random key that is **never stored on the server**. The key only lives in the Slack button you click.
+- The server stores only the encrypted text, under a hash of that key, so the stored data alone can't be decrypted.
+- Reading a message deletes it in the same step (Redis `GETDEL`), so it can only be read once, even if two people click at the same moment.
+- Unread messages expire automatically (Redis TTL).
 
----
+## Development
 
- Send one-way messages through Slack
+See [DEVELOPMENT.md](DEVELOPMENT.md).
 
+## Credits
 
-## Send a secret message
-Just type /secret and your message, such as ```/secret I'm scared of heights```
-
-<img src="https://raw.githubusercontent.com/neufeldtech/secretmessage-website/main/html/images/send_secret_1.gif" alt="Send a secret message" width="450px" />
-
-## Read a secret message
-To read a secret message, just click on the View message button. The message will appear as an ephemeral Slack message visable to only you - it will disappear when you reload your Slack client.
-
-<img src="https://raw.githubusercontent.com/neufeldtech/secretmessage-website/main/html/images/receive_secret_1.gif" alt="Read a secret message" width="450px" />
-
-## Install
-Visit [secretmessage.xyz](http://secretmessage.xyz) and click the **Add to Slack** button at the bottom of the page.
-
-## Issues
-
-Please [open a Github Issue](https://github.com/neufeldtech/secretmessage-go/issues/new) or [Email us](mailto:support@secretmessage.xyz) if you require assistance
-
-## Want something customized?
-
-Feel free to fork the repo and make changes as you wish. Pull requests for features back to this repo may not be reviewed or accepted due to time and resourcing constraints.
+psst is a fork of [neufeldtech/secretmessage-go](https://github.com/neufeldtech/secretmessage-go) by Jordan Neufeld. Its hosted service (secretmessage.xyz) is shutting down at the end of 2026.
 
 ## License
 The MIT License (MIT)
 Copyright (c) 2016 Jordan Neufeld
+Copyright (c) 2026 Atharva Joshi
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 
