@@ -3,36 +3,38 @@ package secretmessage_test
 import (
 	"encoding/json"
 	"io/ioutil"
-	"log"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 
+	"context"
 	"github.com/gin-gonic/gin"
 	"github.com/jarcoal/httpmock"
 	"github.com/joshiatharva93/psstmsg/pkg/secretmessage"
 	. "github.com/onsi/ginkgo"
 	. "github.com/onsi/gomega"
+	"time"
+
+	"github.com/alicebob/miniredis/v2"
 	"github.com/slack-go/slack"
-	"gorm.io/driver/sqlite"
-	"gorm.io/gorm"
 )
 
-var _ = Describe("/secret", func() {
+var _ = Describe("/psst", func() {
 	responseURL := "https://fake-webhooks.fakeslack.com/response_url_1"
 	teamID := "T1234ABCD"
 	accessToken := "xoxb-1234"
 	var requestBody = url.Values{}
-	var gdb *gorm.DB
-	var err error
+	var mr *miniredis.Miniredis
+	var store *secretmessage.RedisStore
+	ctx := context.Background()
 	var ctl *secretmessage.PublicController
 	var router *gin.Engine
 	var serverResponse *httptest.ResponseRecorder
 
 	BeforeEach(func() {
 		requestBody = url.Values{
-			"command":         []string{"/secret"},
+			"command":         []string{"/psst"},
 			"team_domain":     []string{"myteam"},
 			"enterprise_id":   []string{"E0001"},
 			"enterprise_name": []string{"Globular%20Construct%20Inc"},
@@ -48,15 +50,10 @@ var _ = Describe("/secret", func() {
 		}
 
 		httpmock.Activate()
-		gdb, err = gorm.Open(sqlite.Open("file::memory:?cache=shared&dbname=handle_slash"), &gorm.Config{})
-		if err != nil {
-			log.Fatal(err)
-		}
-		gdb.AutoMigrate(secretmessage.Team{})
-		gdb.AutoMigrate(secretmessage.Secret{})
+		mr, store = newTestStore()
 		ctl = secretmessage.NewController(
 			secretmessage.Config{SkipSignatureValidation: true},
-			gdb,
+			store,
 			nil,
 		)
 	})
@@ -67,18 +64,13 @@ var _ = Describe("/secret", func() {
 
 	AfterEach(func() {
 		httpmock.DeactivateAndReset()
-		db, _ := gdb.DB()
-		db.Close()
+		mr.Close()
 	})
 
 	Context("on happy path with team and access token present in DB", func() {
 		BeforeEach(func() {
 			httpmock.RegisterResponder("POST", responseURL, httpmock.NewStringResponder(200, `ok`))
-			tx := gdb.Create(&secretmessage.Team{ID: teamID, AccessToken: accessToken})
-			Expect(tx.Error).To(BeNil())
-			var s secretmessage.Secret
-			tx = gdb.Take(&s)
-			Expect(tx.RowsAffected).To(BeEquivalentTo(0))
+			Expect(store.SaveTeam(ctx, &secretmessage.Team{ID: teamID, AccessToken: accessToken})).To(Succeed())
 		})
 		It("should have a zero byte body", func() {
 			b, _ := ioutil.ReadAll(serverResponse.Body)
@@ -90,11 +82,19 @@ var _ = Describe("/secret", func() {
 		It("should POST to Slack at responseURL exactly once", func() {
 			Expect(httpmock.GetTotalCallCount()).To(Equal(1))
 		})
-		It("should store the message", func() {
-			var s secretmessage.Secret
-			gdb.Take(&s)
-			Expect(s.ID).To(MatchRegexp(`^[a-f0-9]{64}$`))
-			Expect(s.Value).To(MatchRegexp(`^[a-f0-9]{1,}$`))
+		It("should store the encrypted message with a 7 day TTL", func() {
+			var secretKeys []string
+			for _, k := range mr.Keys() {
+				if strings.HasPrefix(k, "psst:secret:") {
+					secretKeys = append(secretKeys, k)
+				}
+			}
+			Expect(secretKeys).To(HaveLen(1))
+			Expect(secretKeys[0]).To(MatchRegexp(`^psst:secret:[a-f0-9]{64}$`))
+			val, _ := mr.Get(secretKeys[0])
+			Expect(val).To(MatchRegexp(`^[a-f0-9]{1,}$`))
+			Expect(val).NotTo(ContainSubstring("this is my secret"))
+			Expect(mr.TTL(secretKeys[0])).To(BeNumerically("~", 7*24*time.Hour, time.Minute))
 		})
 	})
 	Context("with shutdown notice configured via survey link", func() {
@@ -103,9 +103,9 @@ var _ = Describe("/secret", func() {
 			ctl = secretmessage.NewController(
 				secretmessage.Config{
 					SkipSignatureValidation: true,
-					SurveyLink:              "https://secretmessage.xyz",
+					SurveyLink:              "https://psstmsg.com",
 				},
-				gdb,
+				store,
 				nil,
 			)
 			httpmock.RegisterResponder("POST", responseURL, func(req *http.Request) (*http.Response, error) {
@@ -113,21 +113,20 @@ var _ = Describe("/secret", func() {
 				json.Unmarshal(body, &capturedMessage)
 				return httpmock.NewStringResponse(200, "ok"), nil
 			})
-			gdb.Create(&secretmessage.Team{ID: teamID, AccessToken: accessToken})
+			Expect(store.SaveTeam(ctx, &secretmessage.Team{ID: teamID, AccessToken: accessToken})).To(Succeed())
 		})
 		It("should include the shutdown notice in the envelope footer", func() {
 			Expect(len(capturedMessage.Attachments)).To(BeNumerically(">", 0))
-			Expect(capturedMessage.Attachments[0].Footer).To(ContainSubstring("The hosted service (secretmessage.xyz Slack app) will be shutting down after Dec 31st 2026"))
-			Expect(capturedMessage.Attachments[0].Footer).To(ContainSubstring("https://secretmessage.xyz"))
+			Expect(capturedMessage.Attachments[0].Footer).To(ContainSubstring(secretmessage.DefaultShutdownNoticeMessage))
+			Expect(capturedMessage.Attachments[0].Footer).To(ContainSubstring("https://psstmsg.com"))
 		})
 	})
-
 
 	Context("on happy path with team not in DB", func() {
 		BeforeEach(func() {
 			httpmock.RegisterResponder("POST", responseURL, httpmock.NewStringResponder(200, `ok`))
-			tx := gdb.First(&secretmessage.Team{ID: teamID})
-			Expect(tx.RowsAffected).To(BeEquivalentTo(0))
+			_, err := store.GetTeam(ctx, teamID)
+			Expect(err).To(MatchError(secretmessage.ErrNotFound))
 		})
 		It("should have a zero byte body", func() {
 			b, _ := ioutil.ReadAll(serverResponse.Body)
@@ -141,11 +140,10 @@ var _ = Describe("/secret", func() {
 		})
 	})
 
-	Context("on db error storing secret", func() {
+	Context("on store error saving secret", func() {
 		BeforeEach(func() {
-			// Close the DB early to force an error
-			db, _ := gdb.DB()
-			db.Close()
+			// Stop Redis early to force an error
+			mr.Close()
 		})
 		It("should return a useful error message", func() {
 			var msg slack.Message
@@ -161,7 +159,7 @@ var _ = Describe("/secret", func() {
 	Context("on empty text given", func() {
 		BeforeEach(func() {
 			requestBody = url.Values{
-				"command":         []string{"/secret"},
+				"command":         []string{"/psst"},
 				"team_domain":     []string{"myteam"},
 				"enterprise_id":   []string{"E0001"},
 				"enterprise_name": []string{"Globular%20Construct%20Inc"},
@@ -175,7 +173,7 @@ var _ = Describe("/secret", func() {
 				"channel_name":    []string{"fishbowl"},
 				"trigger_id":      []string{"0000000000.1111111111.222222222222aaaaaaaaaaaaaa"},
 			}
-			gdb.Create(&secretmessage.Team{ID: teamID, AccessToken: accessToken})
+			Expect(store.SaveTeam(ctx, &secretmessage.Team{ID: teamID, AccessToken: accessToken})).To(Succeed())
 
 			httpmock.RegisterResponder("POST", "https://slack.com/api/views.open", httpmock.NewStringResponder(200, `{"ok": true}`))
 		})

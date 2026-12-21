@@ -1,6 +1,7 @@
 package secretmessage_test
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io/ioutil"
@@ -11,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/alicebob/miniredis/v2"
 	"github.com/gin-gonic/gin"
 	"github.com/jarcoal/httpmock"
 	"github.com/joshiatharva93/psstmsg/pkg/secretmessage"
@@ -18,13 +20,12 @@ import (
 	. "github.com/onsi/ginkgo"
 	. "github.com/onsi/gomega"
 	"github.com/slack-go/slack"
-
-	"gorm.io/driver/sqlite"
-	"gorm.io/gorm"
 )
 
 var _ = Describe("/interactive", func() {
-	var gdb *gorm.DB
+	var mr *miniredis.Miniredis
+	var store *secretmessage.RedisStore
+	ctx := context.Background()
 	var ctl *secretmessage.PublicController
 	var router *gin.Engine
 	var serverResponse *httptest.ResponseRecorder
@@ -45,15 +46,10 @@ var _ = Describe("/interactive", func() {
 		}
 
 		BeforeEach(func() {
-			gdb, err = gorm.Open(sqlite.Open("file::memory:?cache=shared&dbname=handle_interactive_get"), &gorm.Config{})
-			if err != nil {
-				log.Fatal(err)
-			}
-			gdb.AutoMigrate(secretmessage.Team{})
-			gdb.AutoMigrate(secretmessage.Secret{})
+			mr, store = newTestStore()
 			ctl = secretmessage.NewController(
 				secretmessage.Config{SkipSignatureValidation: true},
-				gdb,
+				store,
 				nil,
 			)
 		})
@@ -62,14 +58,12 @@ var _ = Describe("/interactive", func() {
 			serverResponse = doHttpRequest(router, strings.NewReader(requestBody.Encode()), map[string]string{"Content-Type": "application/x-www-form-urlencoded"}, "POST", "/interactive")
 		})
 		AfterEach(func() {
-			db, _ := gdb.DB()
-			db.Close()
+			mr.Close()
 		})
 
 		Context("on happy path", func() {
 			BeforeEach(func() {
-				tx := gdb.Create(&secretmessage.Secret{ID: secretIDHashed, Value: encryptedPayload, ExpiresAt: time.Now().Add(time.Hour)})
-				Expect(tx.RowsAffected).To(BeEquivalentTo(1))
+				Expect(store.SaveSecret(ctx, &secretmessage.Secret{ID: secretIDHashed, Value: encryptedPayload, ExpiresAt: time.Now().Add(time.Hour)})).To(Succeed())
 			})
 			It("should return decrypted secret", func() {
 				var msg slack.Message
@@ -78,10 +72,8 @@ var _ = Describe("/interactive", func() {
 				Expect(serverResponse.Code).To(Equal(http.StatusOK))
 				Expect(msg.Attachments[0].Text).To(MatchRegexp(`the password is baseball123`))
 			})
-			It("should delete secret from DB", func() {
-				var s secretmessage.Secret
-				tx := gdb.Take(&s)
-				Expect(tx.RowsAffected).To(BeEquivalentTo(0))
+			It("should delete secret from the store", func() {
+				Expect(mr.Exists("psst:secret:" + secretIDHashed)).To(BeFalse())
 			})
 		})
 		Context("on happy path with shutdown notice", func() {
@@ -89,29 +81,23 @@ var _ = Describe("/interactive", func() {
 				ctl = secretmessage.NewController(
 					secretmessage.Config{
 						SkipSignatureValidation: true,
-						SurveyLink:              "https://secretmessage.xyz",
+						SurveyLink:              "https://psstmsg.com",
 					},
-					gdb,
+					store,
 					nil,
 				)
-				tx := gdb.Create(&secretmessage.Secret{ID: secretIDHashed, Value: encryptedPayload, ExpiresAt: time.Now().Add(time.Hour)})
-				Expect(tx.RowsAffected).To(BeEquivalentTo(1))
+				Expect(store.SaveSecret(ctx, &secretmessage.Secret{ID: secretIDHashed, Value: encryptedPayload, ExpiresAt: time.Now().Add(time.Hour)})).To(Succeed())
 			})
 			It("should include shutdown notice in footer", func() {
 				var msg slack.Message
 				b, _ := ioutil.ReadAll(serverResponse.Body)
 				json.Unmarshal(b, &msg)
 				Expect(serverResponse.Code).To(Equal(http.StatusOK))
-				Expect(msg.Attachments[0].Footer).To(ContainSubstring("The hosted service (secretmessage.xyz Slack app) will be shutting down after Dec 31st 2026"))
+				Expect(msg.Attachments[0].Footer).To(ContainSubstring(secretmessage.DefaultShutdownNoticeMessage))
 			})
 		})
 
-		Context("on secret not found in DB", func() {
-			BeforeEach(func() {
-				var s secretmessage.Secret
-				tx := gdb.Take(&s)
-				Expect(tx.RowsAffected).To(BeEquivalentTo(0))
-			})
+		Context("on secret not found in store", func() {
 			It("should return error message", func() {
 				var msg slack.Message
 				b, _ := ioutil.ReadAll(serverResponse.Body)
@@ -123,28 +109,22 @@ var _ = Describe("/interactive", func() {
 		})
 		Context("on secret expired", func() {
 			BeforeEach(func() {
-				// Insert the secret with an expired timestamp
-				tx := gdb.Create(&secretmessage.Secret{
-					ID:        secretIDHashed,
-					Value:     encryptedPayload,
-					ExpiresAt: time.Now().Add(-time.Hour), // expired 1 hour ago
-				})
-				Expect(tx.RowsAffected).To(BeEquivalentTo(1))
+				Expect(store.SaveSecret(ctx, &secretmessage.Secret{ID: secretIDHashed, Value: encryptedPayload, ExpiresAt: time.Now().Add(time.Hour)})).To(Succeed())
+				mr.FastForward(time.Hour + time.Second)
 			})
-			It("should return error message for expired secret", func() {
+			It("should return the not-found message", func() {
 				var msg slack.Message
 				b, _ := ioutil.ReadAll(serverResponse.Body)
 				json.Unmarshal(b, &msg)
 				Expect(serverResponse.Code).To(Equal(http.StatusOK))
-				Expect(msg.Attachments[0].Text).To(MatchRegexp(`This Secret has expired`))
+				Expect(msg.Attachments[0].Text).To(MatchRegexp(`This Secret has already been retrieved or has expired`))
 				Expect(msg.DeleteOriginal).To(BeTrue())
 			})
 		})
-		Context("on db error", func() {
+		Context("on store error", func() {
 			BeforeEach(func() {
-				// force an error by closing DB
-				db, _ := gdb.DB()
-				db.Close()
+				// force an error by stopping Redis
+				mr.Close()
 			})
 			It("should return error message", func() {
 				var msg slack.Message
@@ -171,15 +151,10 @@ var _ = Describe("/interactive", func() {
 
 		BeforeEach(func() {
 			// Configuration
-			gdb, err = gorm.Open(sqlite.Open("file::memory:?cache=shared&dbname=handle_interactive_delete"), &gorm.Config{})
-			if err != nil {
-				log.Fatal(err)
-			}
-			gdb.AutoMigrate(secretmessage.Team{})
-			gdb.AutoMigrate(secretmessage.Secret{})
+			mr, store = newTestStore()
 			ctl = secretmessage.NewController(
 				secretmessage.Config{SkipSignatureValidation: true},
-				gdb,
+				store,
 				nil,
 			)
 		})
@@ -189,8 +164,7 @@ var _ = Describe("/interactive", func() {
 			serverResponse = doHttpRequest(router, strings.NewReader(requestBody.Encode()), map[string]string{"Content-Type": "application/x-www-form-urlencoded"}, "POST", "/interactive")
 		})
 		AfterEach(func() {
-			db, _ := gdb.DB()
-			db.Close()
+			mr.Close()
 		})
 
 		Context("on happy path", func() {
@@ -223,7 +197,7 @@ var _ = Describe("/interactive", func() {
 						},
 						"expiry_date_input": {
 							"expiry_date_input": slack.BlockAction{
-								SelectedDate: "2024-06-01",
+								SelectedDate: time.Now().UTC().Format("2006-01-02"),
 							},
 						},
 					},
@@ -242,15 +216,10 @@ var _ = Describe("/interactive", func() {
 			// Configuration
 			httpmock.Activate()
 
-			gdb, err = gorm.Open(sqlite.Open("file::memory:?cache=shared&dbname=handle_interactive_delete"), &gorm.Config{})
-			if err != nil {
-				log.Fatal(err)
-			}
-			gdb.AutoMigrate(secretmessage.Team{})
-			gdb.AutoMigrate(secretmessage.Secret{})
+			mr, store = newTestStore()
 			ctl = secretmessage.NewController(
 				secretmessage.Config{SkipSignatureValidation: true},
-				gdb,
+				store,
 				nil,
 			)
 
@@ -262,8 +231,7 @@ var _ = Describe("/interactive", func() {
 		})
 		AfterEach(func() {
 			httpmock.DeactivateAndReset()
-			db, _ := gdb.DB()
-			db.Close()
+			mr.Close()
 		})
 
 		Context("on happy path", func() {
@@ -273,6 +241,12 @@ var _ = Describe("/interactive", func() {
 			})
 			It("should return 200", func() {
 				Expect(serverResponse.Code).To(Equal(http.StatusOK))
+			})
+			It("should keep a secret picked for today until the end of the day", func() {
+				keys := mr.Keys()
+				Expect(keys).To(HaveLen(1))
+				endOfDay := time.Now().UTC().Truncate(24 * time.Hour).Add(24*time.Hour - time.Second)
+				Expect(mr.TTL(keys[0])).To(BeNumerically("~", time.Until(endOfDay), 5*time.Second))
 			})
 		})
 	})

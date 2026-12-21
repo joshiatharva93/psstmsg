@@ -12,45 +12,31 @@ import (
 	"github.com/joshiatharva93/psstmsg/pkg/secretmessage/actions"
 	"github.com/slack-go/slack"
 	"go.uber.org/zap"
-	"gorm.io/gorm"
 )
 
 func CallbackReadSecret(ctl *PublicController, c *gin.Context, i slack.InteractionCallback) {
 	hc := c.Request.Context()
 	secretID := strings.ReplaceAll(i.CallbackID, fmt.Sprintf("%s:", actions.ReadMessage), "")
-	// Fetch secret
-	var secret Secret
-	getSecretErr := ctl.db.WithContext(hc).Where("id = ?", hash(secretID)).First(&secret).Error
-	var errTitle string
-	var errMsg string
-	var errCallback string
-	var deleteOriginal bool
-	switch {
-	case !secret.ExpiresAt.IsZero() && secret.ExpiresAt.Before(time.Now()):
-		getSecretErr = errors.New("Secret expired")
-		errTitle = ":hourglass: Secret expired"
-		errMsg = "This Secret has expired"
-		errCallback = "secret_expired"
-		deleteOriginal = true
-		ctl.db.WithContext(hc).Unscoped().Where("id = ?", hash(secretID)).Delete(Secret{})
-	case getSecretErr == gorm.ErrRecordNotFound:
-		errTitle = ":question: Secret not found"
-		errMsg = "This Secret has already been retrieved or has expired"
-		errCallback = "secret_not_found"
-		deleteOriginal = true
-	case getSecretErr != nil:
-		errTitle = ":x: Sorry, an error occurred"
-		errMsg = "An error occurred attempting to retrieve secret"
-		errCallback = "secret_get_error"
-		deleteOriginal = false
-	}
+	// Fetch and delete in one step, so a secret can only ever be read once.
+	// Expired secrets are removed by Redis TTL and look the same as already-read ones.
+	secret, getSecretErr := ctl.store.TakeSecret(hc, hash(secretID))
 	if getSecretErr != nil {
 		ctl.logger.Error("error retrieving secret from store", zap.Error(getSecretErr), zap.String("secretID", secretID))
-		res, code := ctl.slackService.NewSlackErrorResponse(
-			errTitle,
-			errMsg,
-			deleteOriginal,
-			errCallback)
+		var res []byte
+		var code int
+		if errors.Is(getSecretErr, ErrNotFound) {
+			res, code = ctl.slackService.NewSlackErrorResponse(
+				":question: Secret not found",
+				"This Secret has already been retrieved or has expired",
+				true,
+				"secret_not_found")
+		} else {
+			res, code = ctl.slackService.NewSlackErrorResponse(
+				":x: Sorry, an error occurred",
+				"An error occurred attempting to retrieve secret",
+				false,
+				"secret_get_error")
+		}
 		c.Data(code, gin.MIMEJSON, res)
 		return
 	}
@@ -109,10 +95,6 @@ func CallbackReadSecret(ctl *PublicController, c *gin.Context, i slack.Interacti
 		return
 	}
 	c.Data(http.StatusOK, gin.MIMEJSON, responseBytes)
-
-	if delSecretErr := ctl.db.WithContext(hc).Unscoped().Where("id = ?", hash(secretID)).Delete(Secret{}).Error; delSecretErr != nil {
-		ctl.logger.Error("error deleting secret after retrieval", zap.Error(delSecretErr), zap.String("secretID", secretID))
-	}
 }
 
 func CallbackDeleteSecret(ctl *PublicController, c *gin.Context, i slack.InteractionCallback) {
@@ -142,12 +124,17 @@ func CallbackViewSubmission(ctl *PublicController, c *gin.Context, i slack.Inter
 	secretTextVal := i.View.State.Values["secret_text_input"]["secret_text_input"].Value
 	datePickerVal := i.View.State.Values["expiry_date_input"]["expiry_date_input"].SelectedDate
 
+	var opts []SecretOption
 	dateParsed, err := time.Parse("2006-01-02", datePickerVal)
 	if err != nil {
 		ctl.logger.Error("error parsing date from view submission", zap.Error(err), zap.String("datePickerVal", datePickerVal))
+	} else {
+		// The picked date is inclusive: the secret lives until the end of that day (UTC).
+		// Without this, picking today would expire the secret immediately.
+		opts = append(opts, WithExpiryDate(dateParsed.Add(24*time.Hour-time.Second)))
 	}
 
-	err = PrepareAndSendSecretEnvelope(ctl, c, secretTextVal, i.Team.ID, i.User.Name, i.View.PrivateMetadata, WithExpiryDate(dateParsed))
+	err = PrepareAndSendSecretEnvelope(ctl, c, secretTextVal, i.User.Name, i.View.PrivateMetadata, opts...)
 	if err != nil {
 		ctl.logger.Error("error preparing and sending secret envelope", zap.Error(err), zap.String("secretTextVal", secretTextVal), zap.String("teamID", i.Team.ID), zap.String("userName", i.User.Name), zap.String("privateMetadata", i.View.PrivateMetadata))
 		c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"status": "Error with the stuffs"})

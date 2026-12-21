@@ -16,7 +16,7 @@ func (ctl *PublicController) HandleSlash(c *gin.Context) {
 		return
 	}
 	switch s.Command {
-	case "/secret":
+	case "/psst":
 		SlashSecret(ctl, c, s)
 	default:
 		c.Data(http.StatusOK, gin.MIMEPlain, nil)

@@ -15,7 +15,7 @@ import (
 )
 
 // PrepareAndSendSecretEnvelope encrypts the secret, stores in db, and sends the 'envelope' back to slack
-func PrepareAndSendSecretEnvelope(ctl *PublicController, c *gin.Context, secretText string, TeamID string, UserName string, ResponseUrl string, options ...SecretOption) error {
+func PrepareAndSendSecretEnvelope(ctl *PublicController, c *gin.Context, secretText string, UserName string, ResponseUrl string, options ...SecretOption) error {
 	hc := c.Request.Context()
 
 	secretID := rand.Text()
@@ -27,14 +27,9 @@ func PrepareAndSendSecretEnvelope(ctl *PublicController, c *gin.Context, secretT
 		ctl.logger.Error("error encrypting secret", zap.Error(encryptErr), zap.String("secretID", secretID))
 		return encryptErr
 	}
-	options = append(options, WithTeam(TeamID))
 	sec := NewSecret(hash(secretID), secretEncrypted, options...)
-	// Store the secret
-	storeErr := ctl.db.WithContext(hc).Create(sec).Error
-
-	if storeErr != nil {
-
-		ctl.logger.Error("error storing secret in database", zap.Error(storeErr), zap.String("secretID", secretID))
+	if storeErr := ctl.store.SaveSecret(hc, sec); storeErr != nil {
+		ctl.logger.Error("error storing secret", zap.Error(storeErr), zap.String("secretID", secretID))
 		return storeErr
 	}
 
@@ -112,9 +107,7 @@ func PromptCreateSecretModal(ctl *PublicController, c *gin.Context, s slack.Slas
 		}(),
 	}
 
-	team := Team{}
-
-	getTeamErr := ctl.db.Where(Team{ID: s.TeamID}).First(&team).Error
+	team, getTeamErr := ctl.store.GetTeam(c.Request.Context(), s.TeamID)
 	if getTeamErr != nil {
 		ctl.logger.Error("error getting team for slash command", zap.Error(getTeamErr), zap.String("teamID", s.TeamID))
 		c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"status": "Error with the stuffs"})
@@ -142,7 +135,7 @@ func SlashSecret(ctl *PublicController, c *gin.Context, s slack.SlashCommand) {
 		err = PromptCreateSecretModal(ctl, c, s)
 	default:
 		// If user provided text inline, do the old behaviour
-		err = PrepareAndSendSecretEnvelope(ctl, c, s.Text, s.TeamID, s.UserName, s.ResponseURL)
+		err = PrepareAndSendSecretEnvelope(ctl, c, s.Text, s.UserName, s.ResponseURL)
 	}
 	if err != nil {
 		ctl.logger.Error("error processing slash command", zap.Error(err))
@@ -164,9 +157,7 @@ func SlashSecret(ctl *PublicController, c *gin.Context, s slack.SlashCommand) {
 }
 
 func AppReinstallNeeded(ctl *PublicController, c *gin.Context, s slack.SlashCommand) bool {
-	var team Team
-	hc := c.Request.Context()
-	err := ctl.db.WithContext(hc).Where("id = ?", s.TeamID).First(&team).Error
+	team, err := ctl.store.GetTeam(c.Request.Context(), s.TeamID)
 	if err != nil || team.AccessToken == "" {
 		ctl.logger.Warn("App reinstall needed", zap.String("teamID", s.TeamID), zap.Error(err))
 		return true
@@ -178,7 +169,7 @@ func SendReinstallMessage(ctl *PublicController, c *gin.Context, s slack.SlashCo
 	responseEphemeral := slack.Message{
 		Msg: slack.Msg{
 			ResponseType: slack.ResponseTypeEphemeral,
-			Text:         fmt.Sprintf(":wave: Hey, we're working hard updating Secret Message. In order to keep using the app, <%v/auth/slack|please click here to reinstall>", ctl.config.AppURL),
+			Text:         fmt.Sprintf(":wave: Hey, psst needs to be (re)installed in this workspace to keep working. <%v/auth/slack|Please click here to install it>", ctl.config.AppURL),
 		},
 	}
 	sendMessageEphemeralErr := ctl.slackService.SendResponseUrlMessage(c.Request.Context(), s.ResponseURL, responseEphemeral)
