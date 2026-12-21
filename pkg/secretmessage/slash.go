@@ -9,7 +9,7 @@ import (
 	"crypto/rand"
 
 	"github.com/gin-gonic/gin"
-	"github.com/neufeldtech/secretmessage-go/pkg/secretmessage/actions"
+	"github.com/joshiatharva93/psstmsg/pkg/secretmessage/actions"
 	"github.com/slack-go/slack"
 	"go.uber.org/zap"
 )

@@ -1,4 +1,4 @@
-module github.com/neufeldtech/secretmessage-go
+module github.com/joshiatharva93/psstmsg
 
 // +heroku goVersion go1.27
 go 1.27.5

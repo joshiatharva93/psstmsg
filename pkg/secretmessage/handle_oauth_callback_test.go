@@ -8,7 +8,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/jarcoal/httpmock"
-	"github.com/neufeldtech/secretmessage-go/pkg/secretmessage"
+	"github.com/joshiatharva93/psstmsg/pkg/secretmessage"
 	. "github.com/onsi/ginkgo"
 	. "github.com/onsi/gomega"
 	"golang.org/x/oauth2"

@@ -13,8 +13,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/jarcoal/httpmock"
-	"github.com/neufeldtech/secretmessage-go/pkg/secretmessage"
-	"github.com/neufeldtech/secretmessage-go/pkg/secretmessage/actions"
+	"github.com/joshiatharva93/psstmsg/pkg/secretmessage"
+	"github.com/joshiatharva93/psstmsg/pkg/secretmessage/actions"
 	. "github.com/onsi/ginkgo"
 	. "github.com/onsi/gomega"
 	"github.com/slack-go/slack"

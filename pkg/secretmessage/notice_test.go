@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/neufeldtech/secretmessage-go/pkg/secretmessage"
+	"github.com/joshiatharva93/psstmsg/pkg/secretmessage"
 	"github.com/stretchr/testify/assert"
 )
 

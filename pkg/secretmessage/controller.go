@@ -7,7 +7,7 @@ import (
 
 	ginzap "github.com/gin-contrib/zap"
 	"github.com/gin-gonic/gin"
-	"github.com/neufeldtech/secretmessage-go/pkg/secretslack"
+	"github.com/joshiatharva93/psstmsg/pkg/secretslack"
 	"go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin"
 	"go.uber.org/zap"
 	"gorm.io/gorm"
