@@ -9,3 +9,4 @@ manifest.yaml
 *.md
 devrunner
 wrangler.jsonc
+assets
