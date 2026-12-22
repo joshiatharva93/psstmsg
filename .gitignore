@@ -14,3 +14,6 @@ secrets.json
 # Claude Code
 CLAUDE.md
 .env.example
+
+# Wrangler
+.wrangler/

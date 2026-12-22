@@ -1,7 +1,4 @@
 {
-  // Use IntelliSense to learn about possible attributes.
-  // Hover to view descriptions of existing attributes.
-  // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
   "version": "0.2.0",
   "configurations": [
     {
@@ -10,9 +7,7 @@
       "request": "launch",
       "mode": "auto",
       "program": ".",
-      "env": {
-        "SLACK_SIGNING_SECRET": "260f288a88a80db063188e34463ceb25"
-      },
+      "envFile": "${workspaceFolder}/.env",
       "args": []
     }
   ]
