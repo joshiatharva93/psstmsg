@@ -13,6 +13,8 @@ primary_region = "iad" # next to Upstash us-east-1
   SITE_URL = "https://psstmsg.com"
   SLACK_CALLBACK_URL = "https://app.psstmsg.com/auth/slack/callback"
   SHUTDOWN_NOTICE = "false"
+  NOTIFY_TEAM_ID = "T0D078S536C"
+  NOTIFY_CHANNEL_ID = "C0CUTTHM4F8"
 
 [http_service]
   internal_port = 8080

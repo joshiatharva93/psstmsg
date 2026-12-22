@@ -90,14 +90,16 @@ func main() {
 	}
 
 	conf := secretmessage.Config{
-		Port:           resolvePort(),
-		SlackToken:     "",
-		SigningSecret:  configMap[slackSigningSecretConfigKey],
-		AppURL:         configMap[appURLConfigKey],
-		RedisURL:       configMap[redisURLConfigKey],
-		SiteURL:        resolveSiteURL(),
-		ShutdownNotice: os.Getenv("SHUTDOWN_NOTICE"),
-		SurveyLink:     os.Getenv("SURVEY_LINK"),
+		Port:            resolvePort(),
+		SlackToken:      "",
+		SigningSecret:   configMap[slackSigningSecretConfigKey],
+		AppURL:          configMap[appURLConfigKey],
+		RedisURL:        configMap[redisURLConfigKey],
+		SiteURL:         resolveSiteURL(),
+		ShutdownNotice:  os.Getenv("SHUTDOWN_NOTICE"),
+		SurveyLink:      os.Getenv("SURVEY_LINK"),
+		NotifyTeamID:    os.Getenv("NOTIFY_TEAM_ID"),
+		NotifyChannelID: os.Getenv("NOTIFY_CHANNEL_ID"),
 		OauthConfig: &oauth2.Config{
 			ClientID:     configMap[slackClientIDConfigKey],
 			ClientSecret: configMap[slackClientSecretConfigKey],

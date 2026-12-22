@@ -23,6 +23,10 @@ type Store interface {
 	// SaveTeam creates or updates an installed workspace.
 	SaveTeam(ctx context.Context, t *Team) error
 	GetTeam(ctx context.Context, id string) (*Team, error)
+	// TeamExists reports whether a workspace has installed psst before.
+	TeamExists(ctx context.Context, id string) (bool, error)
+	// CountTeams returns the number of installed workspaces.
+	CountTeams(ctx context.Context) (int, error)
 	Ping(ctx context.Context) error
 }
 
@@ -122,6 +126,20 @@ func (r *RedisStore) GetTeam(ctx context.Context, id string) (*Team, error) {
 	t.CreatedAt, _ = time.Parse(time.RFC3339, m["created_at"])
 	t.UpdatedAt, _ = time.Parse(time.RFC3339, m["updated_at"])
 	return t, nil
+}
+
+func (r *RedisStore) TeamExists(ctx context.Context, id string) (bool, error) {
+	n, err := r.client.Exists(ctx, teamKeyPrefix+id).Result()
+	return n > 0, err
+}
+
+func (r *RedisStore) CountTeams(ctx context.Context) (int, error) {
+	count := 0
+	iter := r.client.Scan(ctx, 0, teamKeyPrefix+"*", 100).Iterator()
+	for iter.Next(ctx) {
+		count++
+	}
+	return count, iter.Err()
 }
 
 func (r *RedisStore) Ping(ctx context.Context) error {
