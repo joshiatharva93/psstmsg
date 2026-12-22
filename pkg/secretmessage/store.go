@@ -28,6 +28,13 @@ type Store interface {
 	// CountTeams returns the number of installed workspaces.
 	CountTeams(ctx context.Context) (int, error)
 	Ping(ctx context.Context) error
+
+	// Web notes (see notes_store.go).
+	SaveNote(ctx context.Context, n *Note) error
+	NoteNeedsPassword(ctx context.Context, id string) (bool, error)
+	OpenNote(ctx context.Context, id, verifier string) (ciphertext string, failures int, err error)
+	// Allow is a fixed-window rate limit: true while key has been hit at most limit times.
+	Allow(ctx context.Context, key string, limit int, window time.Duration) (bool, error)
 }
 
 const (

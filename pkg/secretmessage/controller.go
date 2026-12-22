@@ -56,5 +56,14 @@ func (ctl *PublicController) ConfigureRoutes() *gin.Engine {
 	r.POST("/slash", ctl.ValidateSignature(), ctl.HandleSlash)
 	r.POST("/interactive", ctl.ValidateSignature(), ctl.HandleInteractive)
 
+	// Web notes API for psstmsg.com (browser-encrypted; see notes_store.go)
+	notes := r.Group("/api/notes", ctl.NotesCORS())
+	notes.OPTIONS("", func(*gin.Context) {})
+	notes.OPTIONS("/:id", func(*gin.Context) {})
+	notes.OPTIONS("/:id/open", func(*gin.Context) {})
+	notes.POST("", ctl.HandleCreateNote)
+	notes.GET("/:id", ctl.HandleNoteInfo)
+	notes.POST("/:id/open", ctl.HandleOpenNote)
+
 	return r
 }
