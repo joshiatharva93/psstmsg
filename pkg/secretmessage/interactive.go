@@ -123,21 +123,32 @@ func CallbackViewSubmission(ctl *PublicController, c *gin.Context, i slack.Inter
 	datePickerVal := i.View.State.Values["expiry_date_input"]["expiry_date_input"].SelectedDate
 
 	var opts []SecretOption
-	dateParsed, err := time.Parse("2006-01-02", datePickerVal)
-	if err != nil {
-		ctl.logger.Error("error parsing date from view submission", zap.Error(err), zap.String("datePickerVal", datePickerVal))
-	} else {
+	if datePickerVal != "" {
+		dateParsed, err := time.Parse("2006-01-02", datePickerVal)
+		if err != nil {
+			respondWithViewErrors(c, map[string]string{"expiry_date_input": "That date isn't valid. Pick a date from the calendar."})
+			return
+		}
 		// The picked date is inclusive: the secret lives until the end of that day (UTC).
 		// Without this, picking today would expire the secret immediately.
-		opts = append(opts, WithExpiryDate(dateParsed.Add(24*time.Hour-time.Second)))
+		expiry := dateParsed.Add(24*time.Hour - time.Second)
+		if !expiry.After(time.Now()) {
+			respondWithViewErrors(c, map[string]string{"expiry_date_input": "Pick today or a later date."})
+			return
+		}
+		opts = append(opts, WithExpiryDate(expiry))
 	}
 
-	err = PrepareAndSendSecretEnvelope(ctl, c, secretTextVal, i.User.Name, i.View.PrivateMetadata, opts...)
+	err := PrepareAndSendSecretEnvelope(ctl, c, secretTextVal, i.User.Name, i.View.PrivateMetadata, opts...)
 	if err != nil {
 		ctl.logger.Error("error preparing and sending secret envelope", zap.Error(err), zap.String("teamID", i.Team.ID), zap.String("userName", i.User.Name))
-		c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"status": "Error with the stuffs"})
-
+		respondWithViewErrors(c, map[string]string{"secret_text_input": "Sorry, something went wrong sending your secret. Please try again."})
 		return
 	}
 	c.Data(http.StatusOK, gin.MIMEPlain, nil)
+}
+
+// respondWithViewErrors keeps the modal open and shows each message under its input block.
+func respondWithViewErrors(c *gin.Context, errs map[string]string) {
+	c.JSON(http.StatusOK, slack.NewErrorsViewSubmissionResponse(errs))
 }

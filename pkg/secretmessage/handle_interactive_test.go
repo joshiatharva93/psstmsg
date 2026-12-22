@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io/ioutil"
+	"io"
 	"log"
 	"net/http"
 	"net/http/httptest"
@@ -67,7 +67,7 @@ var _ = Describe("/interactive", func() {
 			})
 			It("should return decrypted secret", func() {
 				var msg slack.Message
-				b, _ := ioutil.ReadAll(serverResponse.Body)
+				b, _ := io.ReadAll(serverResponse.Body)
 				json.Unmarshal(b, &msg)
 				Expect(serverResponse.Code).To(Equal(http.StatusOK))
 				Expect(msg.Attachments[0].Text).To(MatchRegexp(`the password is baseball123`))
@@ -90,7 +90,7 @@ var _ = Describe("/interactive", func() {
 			})
 			It("should include shutdown notice in footer", func() {
 				var msg slack.Message
-				b, _ := ioutil.ReadAll(serverResponse.Body)
+				b, _ := io.ReadAll(serverResponse.Body)
 				json.Unmarshal(b, &msg)
 				Expect(serverResponse.Code).To(Equal(http.StatusOK))
 				Expect(msg.Attachments[0].Footer).To(ContainSubstring(secretmessage.DefaultShutdownNoticeMessage))
@@ -100,7 +100,7 @@ var _ = Describe("/interactive", func() {
 		Context("on secret not found in store", func() {
 			It("should return error message", func() {
 				var msg slack.Message
-				b, _ := ioutil.ReadAll(serverResponse.Body)
+				b, _ := io.ReadAll(serverResponse.Body)
 				json.Unmarshal(b, &msg)
 				Expect(serverResponse.Code).To(Equal(http.StatusOK))
 				Expect(msg.Attachments[0].Text).To(MatchRegexp(`This Secret has already been retrieved or has expired`))
@@ -114,7 +114,7 @@ var _ = Describe("/interactive", func() {
 			})
 			It("should return the not-found message", func() {
 				var msg slack.Message
-				b, _ := ioutil.ReadAll(serverResponse.Body)
+				b, _ := io.ReadAll(serverResponse.Body)
 				json.Unmarshal(b, &msg)
 				Expect(serverResponse.Code).To(Equal(http.StatusOK))
 				Expect(msg.Attachments[0].Text).To(MatchRegexp(`This Secret has already been retrieved or has expired`))
@@ -128,7 +128,7 @@ var _ = Describe("/interactive", func() {
 			})
 			It("should return error message", func() {
 				var msg slack.Message
-				b, _ := ioutil.ReadAll(serverResponse.Body)
+				b, _ := io.ReadAll(serverResponse.Body)
 				json.Unmarshal(b, &msg)
 				Expect(serverResponse.Code).To(Equal(http.StatusOK))
 				Expect(msg.Attachments[0].Text).To(MatchRegexp(`An error occurred attempting to retrieve secret`))
@@ -170,7 +170,7 @@ var _ = Describe("/interactive", func() {
 		Context("on happy path", func() {
 			It("should return deleteOriginal", func() {
 				var msg slack.Message
-				b, _ := ioutil.ReadAll(serverResponse.Body)
+				b, _ := io.ReadAll(serverResponse.Body)
 				json.Unmarshal(b, &msg)
 				Expect(serverResponse.Code).To(Equal(http.StatusOK))
 				Expect(msg.DeleteOriginal).To(BeTrue())
@@ -247,6 +247,74 @@ var _ = Describe("/interactive", func() {
 				Expect(keys).To(HaveLen(1))
 				endOfDay := time.Now().UTC().Truncate(24 * time.Hour).Add(24*time.Hour - time.Second)
 				Expect(mr.TTL(keys[0])).To(BeNumerically("~", time.Until(endOfDay), 5*time.Second))
+			})
+		})
+	})
+	Describe("Modal Submit validation", func() {
+		responseURL := "https://hooks.slack.com/actions/T00000000/1234567890/abcdefghijklmnopqrstuvwxyz"
+		var pickedDate string
+
+		BeforeEach(func() {
+			httpmock.Activate()
+			httpmock.RegisterResponder("POST", responseURL, httpmock.NewStringResponder(200, `ok`))
+			mr, store = newTestStore()
+			ctl = secretmessage.NewController(secretmessage.Config{SkipSignatureValidation: true}, store, nil)
+		})
+		JustBeforeEach(func() {
+			payload := slack.InteractionCallback{
+				Type: slack.InteractionTypeViewSubmission,
+				View: slack.View{
+					PrivateMetadata: responseURL,
+					Type:            "modal",
+					CallbackID:      "test_modal_submit",
+					State: &slack.ViewState{Values: map[string]map[string]slack.BlockAction{
+						"secret_text_input": {"secret_text_input": slack.BlockAction{Value: "example secret text"}},
+						"expiry_date_input": {"expiry_date_input": slack.BlockAction{SelectedDate: pickedDate}},
+					}},
+				},
+			}
+			b, err := json.Marshal(payload)
+			Expect(err).NotTo(HaveOccurred())
+			body := url.Values{"payload": []string{string(b)}}
+			router = ctl.ConfigureRoutes()
+			serverResponse = doHttpRequest(router, strings.NewReader(body.Encode()), map[string]string{"Content-Type": "application/x-www-form-urlencoded"}, "POST", "/interactive")
+		})
+		AfterEach(func() {
+			httpmock.DeactivateAndReset()
+			mr.Close()
+		})
+
+		Context("when the picked date is in the past", func() {
+			BeforeEach(func() { pickedDate = time.Now().UTC().AddDate(0, 0, -1).Format("2006-01-02") })
+			It("keeps the modal open with an error on the date field", func() {
+				Expect(serverResponse.Code).To(Equal(http.StatusOK))
+				Expect(serverResponse.Body.String()).To(ContainSubstring(`"response_action":"errors"`))
+				Expect(serverResponse.Body.String()).To(ContainSubstring(`"expiry_date_input":"Pick today or a later date."`))
+			})
+			It("stores nothing and posts nothing", func() {
+				Expect(mr.Keys()).To(BeEmpty())
+				Expect(httpmock.GetTotalCallCount()).To(Equal(0))
+			})
+		})
+
+		Context("when no date is picked", func() {
+			BeforeEach(func() { pickedDate = "" })
+			It("uses the default 7 day expiry", func() {
+				Expect(serverResponse.Code).To(Equal(http.StatusOK))
+				keys := mr.Keys()
+				Expect(keys).To(HaveLen(1))
+				Expect(mr.TTL(keys[0])).To(BeNumerically("~", 7*24*time.Hour, time.Minute))
+			})
+		})
+
+		Context("when the store is down", func() {
+			BeforeEach(func() {
+				pickedDate = time.Now().UTC().Format("2006-01-02")
+				mr.Close()
+			})
+			It("keeps the modal open with an error instead of a 500", func() {
+				Expect(serverResponse.Code).To(Equal(http.StatusOK))
+				Expect(serverResponse.Body.String()).To(ContainSubstring(`"secret_text_input":"Sorry, something went wrong`))
 			})
 		})
 	})

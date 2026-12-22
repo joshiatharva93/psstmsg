@@ -2,7 +2,7 @@ package secretmessage_test
 
 import (
 	"encoding/json"
-	"io/ioutil"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -73,7 +73,7 @@ var _ = Describe("/psst", func() {
 			Expect(store.SaveTeam(ctx, &secretmessage.Team{ID: teamID, AccessToken: accessToken})).To(Succeed())
 		})
 		It("should have a zero byte body", func() {
-			b, _ := ioutil.ReadAll(serverResponse.Body)
+			b, _ := io.ReadAll(serverResponse.Body)
 			Expect(len(b)).To(BeZero())
 		})
 		It("should respond with 200", func() {
@@ -109,7 +109,7 @@ var _ = Describe("/psst", func() {
 				nil,
 			)
 			httpmock.RegisterResponder("POST", responseURL, func(req *http.Request) (*http.Response, error) {
-				body, _ := ioutil.ReadAll(req.Body)
+				body, _ := io.ReadAll(req.Body)
 				json.Unmarshal(body, &capturedMessage)
 				return httpmock.NewStringResponse(200, "ok"), nil
 			})
@@ -129,7 +129,7 @@ var _ = Describe("/psst", func() {
 			Expect(err).To(MatchError(secretmessage.ErrNotFound))
 		})
 		It("should have a zero byte body", func() {
-			b, _ := ioutil.ReadAll(serverResponse.Body)
+			b, _ := io.ReadAll(serverResponse.Body)
 			Expect(len(b)).To(BeZero())
 		})
 		It("should respond with 200", func() {
@@ -147,7 +147,7 @@ var _ = Describe("/psst", func() {
 		})
 		It("should return a useful error message", func() {
 			var msg slack.Message
-			b, _ := ioutil.ReadAll(serverResponse.Body)
+			b, _ := io.ReadAll(serverResponse.Body)
 			json.Unmarshal(b, &msg)
 			Expect(msg.Attachments[0].Text).To(MatchRegexp(`An error occurred`))
 		})
@@ -184,13 +184,29 @@ var _ = Describe("/psst", func() {
 			Expect(serverResponse.Code).To(Equal(http.StatusOK))
 		})
 	})
+	Context("on empty text given and the workspace isn't installed", func() {
+		BeforeEach(func() {
+			requestBody.Set("text", "")
+			httpmock.RegisterResponder("POST", "https://slack.com/api/views.open", httpmock.NewStringResponder(200, `{"ok": true}`))
+			httpmock.RegisterResponder("POST", responseURL, httpmock.NewStringResponder(200, `ok`))
+		})
+		It("responds once with an empty 200 ack", func() {
+			Expect(serverResponse.Code).To(Equal(http.StatusOK))
+			Expect(serverResponse.Body.Len()).To(BeZero())
+		})
+		It("asks the user to reinstall instead of opening the form", func() {
+			info := httpmock.GetCallCountInfo()
+			Expect(info["POST https://slack.com/api/views.open"]).To(Equal(0))
+			Expect(info["POST "+responseURL]).To(Equal(1))
+		})
+	})
 	Context("on error sending responseURL POST msg to slack", func() {
 		BeforeEach(func() {
 			httpmock.RegisterResponder("POST", responseURL, httpmock.NewStringResponder(503, `ok`))
 		})
 		It("should return a useful error message", func() {
 			var msg slack.Message
-			b, _ := ioutil.ReadAll(serverResponse.Body)
+			b, _ := io.ReadAll(serverResponse.Body)
 			json.Unmarshal(b, &msg)
 			Expect(msg.Attachments[0].Text).To(MatchRegexp(`An error occurred`))
 		})

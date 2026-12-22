@@ -1,6 +1,7 @@
 package secretmessage
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -110,7 +111,6 @@ func PromptCreateSecretModal(ctl *PublicController, c *gin.Context, s slack.Slas
 	team, getTeamErr := ctl.store.GetTeam(c.Request.Context(), s.TeamID)
 	if getTeamErr != nil {
 		ctl.logger.Error("error getting team for slash command", zap.Error(getTeamErr), zap.String("teamID", s.TeamID))
-		c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"status": "Error with the stuffs"})
 		return getTeamErr
 	}
 
@@ -136,6 +136,12 @@ func SlashSecret(ctl *PublicController, c *gin.Context, s slack.SlashCommand) {
 	default:
 		// If user provided text inline, do the old behaviour
 		err = PrepareAndSendSecretEnvelope(ctl, c, s.Text, s.UserName, s.ResponseURL)
+	}
+	if errors.Is(err, ErrNotFound) {
+		// The form needs the workspace's token; without an install, ask them to (re)install.
+		c.Data(http.StatusOK, gin.MIMEPlain, nil)
+		SendReinstallMessage(ctl, c, s)
+		return
 	}
 	if err != nil {
 		ctl.logger.Error("error processing slash command", zap.Error(err))
