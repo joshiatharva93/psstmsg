@@ -15,4 +15,8 @@ type Config struct {
 	SiteURL                 string
 	ShutdownNotice          string
 	SurveyLink              string
+	// NotifyTeamID and NotifyChannelID, when both set, name a workspace where psst is
+	// installed and a channel there; psst posts to it whenever a workspace installs.
+	NotifyTeamID    string
+	NotifyChannelID string
 }

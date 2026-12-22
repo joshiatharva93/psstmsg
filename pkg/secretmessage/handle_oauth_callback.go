@@ -55,6 +55,11 @@ func (ctl *PublicController) HandleOauthCallback(c *gin.Context) {
 		return
 	}
 
+	existed, existsErr := ctl.store.TeamExists(hc, teamID)
+	if existsErr != nil {
+		ctl.logger.Warn("error checking whether team existed", zap.Error(existsErr), zap.String("teamID", teamID))
+	}
+
 	updateTeamErr := ctl.store.SaveTeam(hc, &Team{ID: teamID, AccessToken: token.AccessToken, Scope: scope, Name: teamName})
 	if updateTeamErr != nil {
 		ctl.logger.Error("error saving team", zap.Error(updateTeamErr), zap.String("teamID", teamID))
@@ -62,6 +67,7 @@ func (ctl *PublicController) HandleOauthCallback(c *gin.Context) {
 		return
 	}
 
-	ctl.logger.Info("workspace installed", zap.String("teamID", teamID))
+	ctl.logger.Info("workspace installed", zap.String("teamID", teamID), zap.Bool("reinstall", existed))
+	go ctl.notifyInstall(teamID, teamName, existed)
 	c.Redirect(302, ctl.config.SiteURL+"/success")
 }
