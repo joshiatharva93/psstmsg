@@ -1,9 +1,6 @@
 package secretmessage
 
 import (
-	"database/sql"
-	"encoding/json"
-
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 	"golang.org/x/net/context"
@@ -16,65 +13,55 @@ func (ctl *PublicController) HandleOauthCallback(c *gin.Context) {
 	stateCookie, err := c.Cookie("state")
 	if err != nil {
 		ctl.logger.Error("error retrieving state cookie from request", zap.Error(err), zap.String("stateQuery", stateQuery))
-		c.Redirect(302, "https://secretmessage.xyz/error")
+		c.Redirect(302, ctl.config.SiteURL+"/error")
 		return
 	}
 	if stateCookie != stateQuery {
 		ctl.logger.Error("error validating state cookie with state query param", zap.String("stateCookie", stateCookie), zap.String("stateQuery", stateQuery))
-		c.Redirect(302, "https://secretmessage.xyz/error")
+		c.Redirect(302, ctl.config.SiteURL+"/error")
 		return
 	}
 	token, err := ctl.config.OauthConfig.Exchange(context.Background(), c.Query("code"))
 	if err != nil {
 		ctl.logger.Error("error retrieving initial oauth token", zap.Error(err))
-		c.Redirect(302, "https://secretmessage.xyz/error")
+		c.Redirect(302, ctl.config.SiteURL+"/error")
 		return
 	}
-	r := token.Extra("raw")
-	b, _ := json.Marshal(r)
-	ctl.logger.Sugar().Infof("%+v", string(b))
-
 	teamMap, ok := token.Extra("team").(map[string]interface{})
 	if !ok {
-		ctl.logger.Error("error unmarshalling team from token", zap.Any("token", token))
-		c.Redirect(302, "https://secretmessage.xyz/error")
+		ctl.logger.Error("oauth response missing team")
+		c.Redirect(302, ctl.config.SiteURL+"/error")
 		return
 	}
 
 	teamID, ok := teamMap["id"].(string)
 	if !ok || teamID == "" {
-		ctl.logger.Error("error unmarshalling teamID from token", zap.Any("token", token))
-		c.Redirect(302, "https://secretmessage.xyz/error")
+		ctl.logger.Error("oauth response missing teamID")
+		c.Redirect(302, ctl.config.SiteURL+"/error")
 		return
 	}
 
 	teamName, ok := teamMap["name"].(string)
 	if !ok || teamName == "" {
-		ctl.logger.Error("error unmarshalling teamName from token", zap.Any("token", token))
-		c.Redirect(302, "https://secretmessage.xyz/error")
+		ctl.logger.Error("oauth response missing teamName")
+		c.Redirect(302, ctl.config.SiteURL+"/error")
 		return
 	}
 
 	scope, ok := token.Extra("scope").(string)
 	if !ok || scope == "" {
-		ctl.logger.Error("error unmarshalling scope from token", zap.Any("token", token))
-		c.Redirect(302, "https://secretmessage.xyz/error")
+		ctl.logger.Error("oauth response missing scope")
+		c.Redirect(302, ctl.config.SiteURL+"/error")
 		return
 	}
 
-	var team Team
-	updateTeamErr := ctl.db.
-		WithContext(hc).
-		Where(&team, Team{ID: teamID}).
-		Attrs(Team{Paid: sql.NullBool{Bool: false, Valid: true}}).
-		Assign(Team{AccessToken: token.AccessToken, Scope: scope, Name: teamName}).
-		FirstOrCreate(&team).Error
-
+	updateTeamErr := ctl.store.SaveTeam(hc, &Team{ID: teamID, AccessToken: token.AccessToken, Scope: scope, Name: teamName})
 	if updateTeamErr != nil {
-		ctl.logger.Error("error updating team in db", zap.Error(updateTeamErr))
-		c.Redirect(302, "https://secretmessage.xyz/error")
+		ctl.logger.Error("error saving team", zap.Error(updateTeamErr), zap.String("teamID", teamID))
+		c.Redirect(302, ctl.config.SiteURL+"/error")
 		return
 	}
 
-	c.Redirect(302, "https://secretmessage.xyz/success")
+	ctl.logger.Info("workspace installed", zap.String("teamID", teamID))
+	c.Redirect(302, ctl.config.SiteURL+"/success")
 }

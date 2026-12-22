@@ -1,24 +1,24 @@
 package secretmessage_test
 
 import (
-	"log"
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"time"
 
+	"github.com/alicebob/miniredis/v2"
 	"github.com/gin-gonic/gin"
 	"github.com/jarcoal/httpmock"
-	"github.com/neufeldtech/secretmessage-go/pkg/secretmessage"
+	"github.com/joshiatharva93/psstmsg/pkg/secretmessage"
 	. "github.com/onsi/ginkgo"
 	. "github.com/onsi/gomega"
 	"golang.org/x/oauth2"
-	"gorm.io/driver/sqlite"
-	"gorm.io/gorm"
 )
 
 var _ = Describe("/auth/slack/callback", func() {
-	var gdb *gorm.DB
-	var err error
+	var mr *miniredis.Miniredis
+	var store *secretmessage.RedisStore
+	ctx := context.Background()
 	var ctl *secretmessage.PublicController
 	var router *gin.Engine
 	var serverResponse *httptest.ResponseRecorder
@@ -30,15 +30,11 @@ var _ = Describe("/auth/slack/callback", func() {
 	var scopes = "scope1,scope2,scope3"
 	BeforeEach(func() {
 		httpmock.Activate()
-		gdb, err = gorm.Open(sqlite.Open("file::memory:?cache=shared&dbname=handle_oauth_callback"), &gorm.Config{})
-		if err != nil {
-			log.Fatal(err)
-		}
-		gdb.AutoMigrate(secretmessage.Team{})
-		gdb.AutoMigrate(secretmessage.Secret{})
+		mr, store = newTestStore()
 		ctl = secretmessage.NewController(
 			secretmessage.Config{
 				SkipSignatureValidation: true,
+				SiteURL:                 "https://psstmsg.com",
 				OauthConfig: &oauth2.Config{
 					ClientID:     "myclientID",
 					ClientSecret: "myClientSecret",
@@ -50,7 +46,7 @@ var _ = Describe("/auth/slack/callback", func() {
 					},
 				},
 			},
-			gdb,
+			store,
 			nil,
 		)
 		callbackURI = "/auth/slack/callback"
@@ -66,8 +62,7 @@ var _ = Describe("/auth/slack/callback", func() {
 	})
 	AfterEach(func() {
 		httpmock.DeactivateAndReset()
-		db, _ := gdb.DB()
-		db.Close()
+		mr.Close()
 	})
 	Context("on happy path", func() {
 		BeforeEach(func() {
@@ -85,28 +80,31 @@ var _ = Describe("/auth/slack/callback", func() {
 				},
 			}))
 		})
-		Context("when team does not exist in db", func() {
-			It("redirects to success page and has a recently created record", func() {
-				var team secretmessage.Team
-				threshold := time.Now().Add(-time.Minute)
-				tx := gdb.First(&team, "id = ? AND created_at >= ?", teamID, threshold)
-				Expect(tx.RowsAffected).To(BeEquivalentTo(1))
+		Context("when team does not exist in store", func() {
+			It("redirects to success page and saves the team", func() {
+				team, err := store.GetTeam(ctx, teamID)
+				Expect(err).NotTo(HaveOccurred())
+				Expect(team.AccessToken).To(Equal(accessToken))
+				Expect(team.Name).To(Equal(teamName))
+				Expect(team.Scope).To(Equal(scopes))
+				Expect(team.CreatedAt).To(BeTemporally("~", time.Now(), time.Minute))
+				stored := mr.HGet("psst:team:"+teamID, "access_token")
+				Expect(stored).To(HavePrefix("v1:"))
+				Expect(stored).NotTo(ContainSubstring(accessToken))
 				Expect(serverResponse.Code).To(Equal(http.StatusFound))
-				Expect(serverResponse.Result().Header.Get("Location")).To(MatchRegexp(`/success`))
+				Expect(serverResponse.Result().Header.Get("Location")).To(Equal("https://psstmsg.com/success"))
 			})
 		})
-		Context("when team already exists in db", func() {
-			createTime := time.Time{}
+		Context("when team already exists in store", func() {
+			createdAt := time.Now().Add(-48 * time.Hour).UTC().Format(time.RFC3339)
 			BeforeEach(func() {
-				team := secretmessage.Team{ID: teamID}
-				tx := gdb.Create(&team).First(&team)
-				createTime = team.CreatedAt
-				Expect(tx.RowsAffected).To(BeEquivalentTo(1))
+				mr.HSet("psst:team:"+teamID, "access_token", "xoxb-old", "created_at", createdAt)
 			})
-			It("redirects to success page without creating any team", func() {
-				var team secretmessage.Team
-				tx := gdb.First(&team, "id = ? AND created_at = ?", teamID, createTime)
-				Expect(tx.RowsAffected).To(BeEquivalentTo(1))
+			It("updates the token and keeps the original created_at", func() {
+				team, err := store.GetTeam(ctx, teamID)
+				Expect(err).NotTo(HaveOccurred())
+				Expect(team.AccessToken).To(Equal(accessToken))
+				Expect(team.CreatedAt.Format(time.RFC3339)).To(Equal(createdAt))
 				Expect(serverResponse.Code).To(Equal(http.StatusFound))
 				Expect(serverResponse.Result().Header.Get("Location")).To(MatchRegexp(`/success`))
 			})

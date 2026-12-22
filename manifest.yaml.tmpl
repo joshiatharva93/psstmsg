@@ -1,30 +1,25 @@
 display_information:
-  name: DEV - Secret Message
-  description: DEV - secretmessage
-  background_color: "#666666"
-  long_description: This is a very long description. This is a very long description. This is a very long description. This is a very long description. This is a very long description. This is a very long description.
+  name: psst
+  description: Send self-destructing secret messages
+  background_color: "#6D5692"
+  long_description: "psst lets you share passwords, keys and other sensitive text in Slack without leaving it in the channel history. Type /psst followed by your message (or just /psst to open a form). Everyone sees an envelope; the first person to open it reads the message privately, and it is deleted for good. Unread messages expire automatically (7 days by default, 30 days max)."
 features:
   bot_user:
-    display_name: Secretmessage-dev
+    display_name: psst
     always_online: true
   slash_commands:
-    - command: /secret
+    - command: /psst
       url: __APP_URL__/slash
-      description: Sends a self destructing secret message
+      description: Send a self-destructing secret message
       usage_hint: the password is hunter2
       should_escape: false
 oauth_config:
   redirect_urls:
     - __APP_URL__/auth/slack/callback
   scopes:
-    user:
-      - identity.basic
-      - identity.team
-      - identity.email
     bot:
       - chat:write
       - commands
-      - workflow.steps:execute
 settings:
   interactivity:
     is_enabled: true

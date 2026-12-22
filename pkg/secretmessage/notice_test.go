@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/neufeldtech/secretmessage-go/pkg/secretmessage"
+	"github.com/joshiatharva93/psstmsg/pkg/secretmessage"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -24,26 +24,26 @@ func TestFormatShutdownNotice(t *testing.T) {
 		{
 			name:     "explicitly disabled with false",
 			notice:   "false",
-			link:     "https://secretmessage.xyz",
+			link:     "https://psstmsg.com",
 			expected: "",
 		},
 		{
 			name:     "explicitly disabled with 0",
 			notice:   "0",
-			link:     "https://secretmessage.xyz",
+			link:     "https://psstmsg.com",
 			expected: "",
 		},
 		{
 			name:     "explicitly disabled with off",
 			notice:   "off",
-			link:     "https://secretmessage.xyz",
+			link:     "https://psstmsg.com",
 			expected: "",
 		},
 		{
 			name:     "only survey link provided as URL",
 			notice:   "",
-			link:     "https://secretmessage.xyz",
-			expected: "_<https://secretmessage.xyz|:warning: " + secretmessage.DefaultShutdownNoticeMessage + ">_",
+			link:     "https://psstmsg.com",
+			expected: "_<https://psstmsg.com|:warning: " + secretmessage.DefaultShutdownNoticeMessage + ">_",
 		},
 		{
 			name:     "only survey link provided as text",
@@ -54,8 +54,8 @@ func TestFormatShutdownNotice(t *testing.T) {
 		{
 			name:     "notice is boolean true with survey link",
 			notice:   "true",
-			link:     "https://secretmessage.xyz",
-			expected: "_<https://secretmessage.xyz|:warning: " + secretmessage.DefaultShutdownNoticeMessage + ">_",
+			link:     "https://psstmsg.com",
+			expected: "_<https://psstmsg.com|:warning: " + secretmessage.DefaultShutdownNoticeMessage + ">_",
 		},
 		{
 			name:     "notice is boolean true without link",
@@ -65,9 +65,9 @@ func TestFormatShutdownNotice(t *testing.T) {
 		},
 		{
 			name:     "notice is URL",
-			notice:   "https://secretmessage.xyz/shutdown",
+			notice:   "https://psstmsg.com/shutdown",
 			link:     "",
-			expected: "_<https://secretmessage.xyz/shutdown|:warning: " + secretmessage.DefaultShutdownNoticeMessage + ">_",
+			expected: "_<https://psstmsg.com/shutdown|:warning: " + secretmessage.DefaultShutdownNoticeMessage + ">_",
 		},
 		{
 			name:     "custom notice text without link",
@@ -84,8 +84,8 @@ func TestFormatShutdownNotice(t *testing.T) {
 		{
 			name:     "custom notice text with link",
 			notice:   "Custom shutdown announcement",
-			link:     "https://secretmessage.xyz",
-			expected: "_<https://secretmessage.xyz|:warning: Custom shutdown announcement>_",
+			link:     "https://psstmsg.com",
+			expected: "_<https://psstmsg.com|:warning: Custom shutdown announcement>_",
 		},
 	}
 
@@ -100,19 +100,19 @@ func TestFormatShutdownNotice(t *testing.T) {
 func TestGetShutdownNotice_FromConfig(t *testing.T) {
 	ctl := secretmessage.NewController(
 		secretmessage.Config{
-			SurveyLink: "https://secretmessage.xyz",
+			SurveyLink: "https://psstmsg.com",
 		},
 		nil,
 		nil,
 	)
 
 	notice := ctl.GetShutdownNotice()
-	assert.Contains(t, notice, "https://secretmessage.xyz")
+	assert.Contains(t, notice, "https://psstmsg.com")
 	assert.Contains(t, notice, secretmessage.DefaultShutdownNoticeMessage)
 }
 
 func TestGetShutdownNotice_FromEnv(t *testing.T) {
-	os.Setenv("SURVEY_LINK", "https://secretmessage.xyz")
+	os.Setenv("SURVEY_LINK", "https://psstmsg.com")
 	defer os.Unsetenv("SURVEY_LINK")
 
 	ctl := secretmessage.NewController(
@@ -122,6 +122,6 @@ func TestGetShutdownNotice_FromEnv(t *testing.T) {
 	)
 
 	notice := ctl.GetShutdownNotice()
-	assert.Contains(t, notice, "https://secretmessage.xyz")
+	assert.Contains(t, notice, "https://psstmsg.com")
 	assert.Contains(t, notice, secretmessage.DefaultShutdownNoticeMessage)
 }

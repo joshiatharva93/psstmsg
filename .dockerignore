@@ -1,0 +1,12 @@
+.git
+.github
+.vscode
+.env*
+tmp
+bin
+site
+manifest.yaml
+*.md
+devrunner
+wrangler.jsonc
+assets

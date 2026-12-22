@@ -11,7 +11,8 @@ type Config struct {
 	SigningSecret           string
 	AppURL                  string
 	OauthConfig             *oauth2.Config
-	DatabaseURL             string
+	RedisURL                string
+	SiteURL                 string
 	ShutdownNotice          string
 	SurveyLink              string
 }

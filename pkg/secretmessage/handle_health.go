@@ -13,16 +13,8 @@ func (ctl *PublicController) HandleHealth(c *gin.Context) {
 	if !ok {
 		version = "dev"
 	}
-	db, err := ctl.db.DB()
-	if err != nil {
-		ctl.logger.Error("error retrieving database connection", zap.Error(err))
-		c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{"status": "DOWN", "sha": version})
-		return
-	}
-
-	err = db.PingContext(c.Request.Context())
-	if err != nil {
-		ctl.logger.Error("error pinging database", zap.Error(err))
+	if err := ctl.store.Ping(c.Request.Context()); err != nil {
+		ctl.logger.Error("error pinging store", zap.Error(err))
 		c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{"status": "DOWN", "sha": version})
 		return
 	}

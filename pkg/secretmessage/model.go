@@ -1,41 +1,32 @@
 package secretmessage
 
 import (
-	"database/sql"
 	"time"
-
-	"gorm.io/gorm"
 )
 
+// Secret is an encrypted message. ID is sha256(secretID); the raw secretID (the
+// decryption key) only ever lives in the Slack message's CallbackID.
 type Secret struct {
-	gorm.Model
-	ID        string `gorm:"uniqueIndex"`
+	ID        string
 	ExpiresAt time.Time
 	Value     string
-	TeamId    string `gorm:"index"`
 }
 
 type SecretOption func(*Secret) *Secret
 
+// Team is a Slack workspace that installed the app.
 type Team struct {
-	gorm.Model
-	ID          string `gorm:"uniqueIndex"`
+	ID          string
 	AccessToken string
 	Scope       string
 	Name        string
-	Paid        sql.NullBool `gorm:"default:false"`
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
 }
 
 func WithExpiryDate(expiryDate time.Time) SecretOption {
 	return func(s *Secret) *Secret {
 		s.ExpiresAt = expiryDate
-		return s
-	}
-}
-
-func WithTeam(teamID string) SecretOption {
-	return func(s *Secret) *Secret {
-		s.TeamId = teamID
 		return s
 	}
 }

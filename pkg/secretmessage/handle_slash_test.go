@@ -2,37 +2,39 @@ package secretmessage_test
 
 import (
 	"encoding/json"
-	"io/ioutil"
-	"log"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 
+	"context"
 	"github.com/gin-gonic/gin"
 	"github.com/jarcoal/httpmock"
-	"github.com/neufeldtech/secretmessage-go/pkg/secretmessage"
+	"github.com/joshiatharva93/psstmsg/pkg/secretmessage"
 	. "github.com/onsi/ginkgo"
 	. "github.com/onsi/gomega"
+	"time"
+
+	"github.com/alicebob/miniredis/v2"
 	"github.com/slack-go/slack"
-	"gorm.io/driver/sqlite"
-	"gorm.io/gorm"
 )
 
-var _ = Describe("/secret", func() {
+var _ = Describe("/psst", func() {
 	responseURL := "https://fake-webhooks.fakeslack.com/response_url_1"
 	teamID := "T1234ABCD"
 	accessToken := "xoxb-1234"
 	var requestBody = url.Values{}
-	var gdb *gorm.DB
-	var err error
+	var mr *miniredis.Miniredis
+	var store *secretmessage.RedisStore
+	ctx := context.Background()
 	var ctl *secretmessage.PublicController
 	var router *gin.Engine
 	var serverResponse *httptest.ResponseRecorder
 
 	BeforeEach(func() {
 		requestBody = url.Values{
-			"command":         []string{"/secret"},
+			"command":         []string{"/psst"},
 			"team_domain":     []string{"myteam"},
 			"enterprise_id":   []string{"E0001"},
 			"enterprise_name": []string{"Globular%20Construct%20Inc"},
@@ -48,15 +50,10 @@ var _ = Describe("/secret", func() {
 		}
 
 		httpmock.Activate()
-		gdb, err = gorm.Open(sqlite.Open("file::memory:?cache=shared&dbname=handle_slash"), &gorm.Config{})
-		if err != nil {
-			log.Fatal(err)
-		}
-		gdb.AutoMigrate(secretmessage.Team{})
-		gdb.AutoMigrate(secretmessage.Secret{})
+		mr, store = newTestStore()
 		ctl = secretmessage.NewController(
 			secretmessage.Config{SkipSignatureValidation: true},
-			gdb,
+			store,
 			nil,
 		)
 	})
@@ -67,21 +64,16 @@ var _ = Describe("/secret", func() {
 
 	AfterEach(func() {
 		httpmock.DeactivateAndReset()
-		db, _ := gdb.DB()
-		db.Close()
+		mr.Close()
 	})
 
 	Context("on happy path with team and access token present in DB", func() {
 		BeforeEach(func() {
 			httpmock.RegisterResponder("POST", responseURL, httpmock.NewStringResponder(200, `ok`))
-			tx := gdb.Create(&secretmessage.Team{ID: teamID, AccessToken: accessToken})
-			Expect(tx.Error).To(BeNil())
-			var s secretmessage.Secret
-			tx = gdb.Take(&s)
-			Expect(tx.RowsAffected).To(BeEquivalentTo(0))
+			Expect(store.SaveTeam(ctx, &secretmessage.Team{ID: teamID, AccessToken: accessToken})).To(Succeed())
 		})
 		It("should have a zero byte body", func() {
-			b, _ := ioutil.ReadAll(serverResponse.Body)
+			b, _ := io.ReadAll(serverResponse.Body)
 			Expect(len(b)).To(BeZero())
 		})
 		It("should respond with 200", func() {
@@ -90,11 +82,19 @@ var _ = Describe("/secret", func() {
 		It("should POST to Slack at responseURL exactly once", func() {
 			Expect(httpmock.GetTotalCallCount()).To(Equal(1))
 		})
-		It("should store the message", func() {
-			var s secretmessage.Secret
-			gdb.Take(&s)
-			Expect(s.ID).To(MatchRegexp(`^[a-f0-9]{64}$`))
-			Expect(s.Value).To(MatchRegexp(`^[a-f0-9]{1,}$`))
+		It("should store the encrypted message with a 7 day TTL", func() {
+			var secretKeys []string
+			for _, k := range mr.Keys() {
+				if strings.HasPrefix(k, "psst:secret:") {
+					secretKeys = append(secretKeys, k)
+				}
+			}
+			Expect(secretKeys).To(HaveLen(1))
+			Expect(secretKeys[0]).To(MatchRegexp(`^psst:secret:[a-f0-9]{64}$`))
+			val, _ := mr.Get(secretKeys[0])
+			Expect(val).To(MatchRegexp(`^[a-f0-9]{1,}$`))
+			Expect(val).NotTo(ContainSubstring("this is my secret"))
+			Expect(mr.TTL(secretKeys[0])).To(BeNumerically("~", 7*24*time.Hour, time.Minute))
 		})
 	})
 	Context("with shutdown notice configured via survey link", func() {
@@ -103,34 +103,33 @@ var _ = Describe("/secret", func() {
 			ctl = secretmessage.NewController(
 				secretmessage.Config{
 					SkipSignatureValidation: true,
-					SurveyLink:              "https://secretmessage.xyz",
+					SurveyLink:              "https://psstmsg.com",
 				},
-				gdb,
+				store,
 				nil,
 			)
 			httpmock.RegisterResponder("POST", responseURL, func(req *http.Request) (*http.Response, error) {
-				body, _ := ioutil.ReadAll(req.Body)
+				body, _ := io.ReadAll(req.Body)
 				json.Unmarshal(body, &capturedMessage)
 				return httpmock.NewStringResponse(200, "ok"), nil
 			})
-			gdb.Create(&secretmessage.Team{ID: teamID, AccessToken: accessToken})
+			Expect(store.SaveTeam(ctx, &secretmessage.Team{ID: teamID, AccessToken: accessToken})).To(Succeed())
 		})
 		It("should include the shutdown notice in the envelope footer", func() {
 			Expect(len(capturedMessage.Attachments)).To(BeNumerically(">", 0))
-			Expect(capturedMessage.Attachments[0].Footer).To(ContainSubstring("The hosted service (secretmessage.xyz Slack app) will be shutting down after Dec 31st 2026"))
-			Expect(capturedMessage.Attachments[0].Footer).To(ContainSubstring("https://secretmessage.xyz"))
+			Expect(capturedMessage.Attachments[0].Footer).To(ContainSubstring(secretmessage.DefaultShutdownNoticeMessage))
+			Expect(capturedMessage.Attachments[0].Footer).To(ContainSubstring("https://psstmsg.com"))
 		})
 	})
-
 
 	Context("on happy path with team not in DB", func() {
 		BeforeEach(func() {
 			httpmock.RegisterResponder("POST", responseURL, httpmock.NewStringResponder(200, `ok`))
-			tx := gdb.First(&secretmessage.Team{ID: teamID})
-			Expect(tx.RowsAffected).To(BeEquivalentTo(0))
+			_, err := store.GetTeam(ctx, teamID)
+			Expect(err).To(MatchError(secretmessage.ErrNotFound))
 		})
 		It("should have a zero byte body", func() {
-			b, _ := ioutil.ReadAll(serverResponse.Body)
+			b, _ := io.ReadAll(serverResponse.Body)
 			Expect(len(b)).To(BeZero())
 		})
 		It("should respond with 200", func() {
@@ -141,15 +140,14 @@ var _ = Describe("/secret", func() {
 		})
 	})
 
-	Context("on db error storing secret", func() {
+	Context("on store error saving secret", func() {
 		BeforeEach(func() {
-			// Close the DB early to force an error
-			db, _ := gdb.DB()
-			db.Close()
+			// Stop Redis early to force an error
+			mr.Close()
 		})
 		It("should return a useful error message", func() {
 			var msg slack.Message
-			b, _ := ioutil.ReadAll(serverResponse.Body)
+			b, _ := io.ReadAll(serverResponse.Body)
 			json.Unmarshal(b, &msg)
 			Expect(msg.Attachments[0].Text).To(MatchRegexp(`An error occurred`))
 		})
@@ -161,7 +159,7 @@ var _ = Describe("/secret", func() {
 	Context("on empty text given", func() {
 		BeforeEach(func() {
 			requestBody = url.Values{
-				"command":         []string{"/secret"},
+				"command":         []string{"/psst"},
 				"team_domain":     []string{"myteam"},
 				"enterprise_id":   []string{"E0001"},
 				"enterprise_name": []string{"Globular%20Construct%20Inc"},
@@ -175,7 +173,7 @@ var _ = Describe("/secret", func() {
 				"channel_name":    []string{"fishbowl"},
 				"trigger_id":      []string{"0000000000.1111111111.222222222222aaaaaaaaaaaaaa"},
 			}
-			gdb.Create(&secretmessage.Team{ID: teamID, AccessToken: accessToken})
+			Expect(store.SaveTeam(ctx, &secretmessage.Team{ID: teamID, AccessToken: accessToken})).To(Succeed())
 
 			httpmock.RegisterResponder("POST", "https://slack.com/api/views.open", httpmock.NewStringResponder(200, `{"ok": true}`))
 		})
@@ -186,13 +184,29 @@ var _ = Describe("/secret", func() {
 			Expect(serverResponse.Code).To(Equal(http.StatusOK))
 		})
 	})
+	Context("on empty text given and the workspace isn't installed", func() {
+		BeforeEach(func() {
+			requestBody.Set("text", "")
+			httpmock.RegisterResponder("POST", "https://slack.com/api/views.open", httpmock.NewStringResponder(200, `{"ok": true}`))
+			httpmock.RegisterResponder("POST", responseURL, httpmock.NewStringResponder(200, `ok`))
+		})
+		It("responds once with an empty 200 ack", func() {
+			Expect(serverResponse.Code).To(Equal(http.StatusOK))
+			Expect(serverResponse.Body.Len()).To(BeZero())
+		})
+		It("asks the user to reinstall instead of opening the form", func() {
+			info := httpmock.GetCallCountInfo()
+			Expect(info["POST https://slack.com/api/views.open"]).To(Equal(0))
+			Expect(info["POST "+responseURL]).To(Equal(1))
+		})
+	})
 	Context("on error sending responseURL POST msg to slack", func() {
 		BeforeEach(func() {
 			httpmock.RegisterResponder("POST", responseURL, httpmock.NewStringResponder(503, `ok`))
 		})
 		It("should return a useful error message", func() {
 			var msg slack.Message
-			b, _ := ioutil.ReadAll(serverResponse.Body)
+			b, _ := io.ReadAll(serverResponse.Body)
 			json.Unmarshal(b, &msg)
 			Expect(msg.Attachments[0].Text).To(MatchRegexp(`An error occurred`))
 		})

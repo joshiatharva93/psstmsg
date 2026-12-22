@@ -7,7 +7,7 @@ import (
 )
 
 // DefaultShutdownNoticeMessage is the default notice message informing users of the hosted service shutdown.
-const DefaultShutdownNoticeMessage = "The hosted service (secretmessage.xyz Slack app) will be shutting down after Dec 31st 2026 and this repo will be archived at that time as well."
+const DefaultShutdownNoticeMessage = "This service will be shutting down soon."
 
 // GetShutdownNotice returns the formatted shutdown notice string if configured, or empty string if not.
 // It checks ctl.config.ShutdownNotice, falling back to os.Getenv("SHUTDOWN_NOTICE"),

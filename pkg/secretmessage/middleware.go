@@ -2,13 +2,16 @@ package secretmessage
 
 import (
 	"bytes"
-	"io/ioutil"
+	"io"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/slack-go/slack"
 	"go.uber.org/zap"
 )
+
+// Slack payloads are small; anything larger than this isn't from Slack.
+const maxRequestBodyBytes = 1 << 20
 
 func (ctl *PublicController) ValidateSignature() gin.HandlerFunc {
 	return func(c *gin.Context) {
@@ -18,19 +21,20 @@ func (ctl *PublicController) ValidateSignature() gin.HandlerFunc {
 		}
 		verifier, err := slack.NewSecretsVerifier(c.Request.Header, ctl.config.SigningSecret)
 		if err != nil {
-			ctl.logger.Error("error verifying signature", zap.Error(err))
-			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"status": "Error verifying secret"})
+			// Missing or malformed signature headers, or a stale timestamp: not a valid Slack request.
+			ctl.logger.Warn("rejecting request without a valid Slack signature", zap.Error(err))
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"status": "Signature not valid"})
 			return
 		}
 
-		body, err := ioutil.ReadAll(c.Request.Body)
+		body, err := io.ReadAll(http.MaxBytesReader(c.Writer, c.Request.Body, maxRequestBodyBytes))
 		if err != nil {
-			ctl.logger.Error("error reading request body during validateSignature", zap.Error(err))
-			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"status": "Error verifying secret"})
+			ctl.logger.Warn("error reading request body during validateSignature", zap.Error(err))
+			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"status": "Error verifying secret"})
 			return
 		}
 
-		c.Request.Body = ioutil.NopCloser(bytes.NewBuffer(body))
+		c.Request.Body = io.NopCloser(bytes.NewReader(body))
 		_, err = verifier.Write(body)
 		if err != nil {
 			ctl.logger.Error("error writing to verifier", zap.Error(err))
@@ -39,8 +43,8 @@ func (ctl *PublicController) ValidateSignature() gin.HandlerFunc {
 		}
 
 		if err = verifier.Ensure(); err != nil {
-			ctl.logger.Error("signature validation failed", zap.Error(err))
-			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"status": "Signature not valid"})
+			ctl.logger.Warn("signature validation failed", zap.Error(err))
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"status": "Signature not valid"})
 			return
 		}
 		c.Next()
