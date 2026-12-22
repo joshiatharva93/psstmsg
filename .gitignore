@@ -17,3 +17,6 @@ CLAUDE.md
 
 # Wrangler
 .wrangler/
+
+# Editor settings
+.vscode/
