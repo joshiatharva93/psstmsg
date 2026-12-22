@@ -24,12 +24,12 @@ func PrepareAndSendSecretEnvelope(ctl *PublicController, c *gin.Context, secretT
 
 	if encryptErr != nil {
 
-		ctl.logger.Error("error encrypting secret", zap.Error(encryptErr), zap.String("secretID", secretID))
+		ctl.logger.Error("error encrypting secret", zap.Error(encryptErr))
 		return encryptErr
 	}
 	sec := NewSecret(hash(secretID), secretEncrypted, options...)
 	if storeErr := ctl.store.SaveSecret(hc, sec); storeErr != nil {
-		ctl.logger.Error("error storing secret", zap.Error(storeErr), zap.String("secretID", secretID))
+		ctl.logger.Error("error storing secret", zap.Error(storeErr))
 		return storeErr
 	}
 
@@ -59,7 +59,7 @@ func PrepareAndSendSecretEnvelope(ctl *PublicController, c *gin.Context, secretT
 
 	sendMessageErr := ctl.slackService.SendResponseUrlMessage(hc, ResponseUrl, secretResponse)
 	if sendMessageErr != nil {
-		ctl.logger.Error("error sending secret to slack", zap.Error(sendMessageErr), zap.String("secretID", secretID))
+		ctl.logger.Error("error sending secret to slack", zap.Error(sendMessageErr))
 		return sendMessageErr
 	}
 

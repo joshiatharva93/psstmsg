@@ -27,6 +27,7 @@ var (
 	slackCallbackURLConfigKey         = "slackCallbackURL"
 	appURLConfigKey                   = "appURL"
 	redisURLConfigKey                 = "redisURL"
+	tokenEncryptionKeyConfigKey       = "tokenEncryptionKey"
 
 	configMap = map[string]string{
 		slackSigningSecretConfigKey: os.Getenv("SLACK_SIGNING_SECRET"),
@@ -35,6 +36,7 @@ var (
 		slackCallbackURLConfigKey:   os.Getenv("SLACK_CALLBACK_URL"),
 		appURLConfigKey:             os.Getenv("APP_URL"),
 		redisURLConfigKey:           os.Getenv("REDIS_URL"),
+		tokenEncryptionKeyConfigKey: os.Getenv("TOKEN_ENCRYPTION_KEY"),
 	}
 )
 
@@ -113,7 +115,14 @@ func main() {
 		logger.Fatal("error configuring redis", zap.Error(err))
 	}
 	defer redisClient.Close()
-	store := secretmessage.NewRedisStore(redisClient)
+	tokenKey, err := secretmessage.ParseTokenKey(configMap[tokenEncryptionKeyConfigKey])
+	if err != nil {
+		logger.Fatal("invalid TOKEN_ENCRYPTION_KEY", zap.Error(err))
+	}
+	store, err := secretmessage.NewRedisStore(redisClient, tokenKey)
+	if err != nil {
+		logger.Fatal("error configuring store", zap.Error(err))
+	}
 
 	pingCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()

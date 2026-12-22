@@ -2,6 +2,7 @@ package secretmessage
 
 import (
 	"context"
+	"crypto/cipher"
 	"errors"
 	"fmt"
 	"time"
@@ -31,13 +32,19 @@ const (
 )
 
 // RedisStore keeps secrets as plain keys with a TTL (Redis removes them on expiry)
-// and teams as hashes with no TTL.
+// and teams as hashes with no TTL. Team access tokens are encrypted with tokenKey.
 type RedisStore struct {
-	client *redis.Client
+	client    *redis.Client
+	tokenAEAD cipher.AEAD
 }
 
-func NewRedisStore(client *redis.Client) *RedisStore {
-	return &RedisStore{client: client}
+// NewRedisStore needs the 32-byte key used to encrypt workspace tokens (see ParseTokenKey).
+func NewRedisStore(client *redis.Client, tokenKey []byte) (*RedisStore, error) {
+	aead, err := newTokenAEAD(tokenKey)
+	if err != nil {
+		return nil, err
+	}
+	return &RedisStore{client: client, tokenAEAD: aead}, nil
 }
 
 // NewRedisClient builds a client from a redis:// or rediss:// URL (e.g. Upstash).
@@ -76,9 +83,13 @@ func (r *RedisStore) TakeSecret(ctx context.Context, id string) (*Secret, error)
 func (r *RedisStore) SaveTeam(ctx context.Context, t *Team) error {
 	key := teamKeyPrefix + t.ID
 	now := time.Now().UTC().Format(time.RFC3339)
-	_, err := r.client.TxPipelined(ctx, func(p redis.Pipeliner) error {
+	sealed, err := sealToken(r.tokenAEAD, t.ID, t.AccessToken)
+	if err != nil {
+		return fmt.Errorf("encrypting team token: %w", err)
+	}
+	_, err = r.client.TxPipelined(ctx, func(p redis.Pipeliner) error {
 		p.HSet(ctx, key,
-			"access_token", t.AccessToken,
+			"access_token", sealed,
 			"scope", t.Scope,
 			"name", t.Name,
 			"updated_at", now,
@@ -97,7 +108,17 @@ func (r *RedisStore) GetTeam(ctx context.Context, id string) (*Team, error) {
 	if len(m) == 0 {
 		return nil, ErrNotFound
 	}
-	t := &Team{ID: id, AccessToken: m["access_token"], Scope: m["scope"], Name: m["name"]}
+	token, legacy, err := openToken(r.tokenAEAD, id, m["access_token"])
+	if err != nil {
+		return nil, err
+	}
+	if legacy {
+		// Stored before tokens were encrypted: encrypt it now. Best effort; the next read retries.
+		if sealed, sealErr := sealToken(r.tokenAEAD, id, token); sealErr == nil {
+			r.client.HSet(ctx, teamKeyPrefix+id, "access_token", sealed)
+		}
+	}
+	t := &Team{ID: id, AccessToken: token, Scope: m["scope"], Name: m["name"]}
 	t.CreatedAt, _ = time.Parse(time.RFC3339, m["created_at"])
 	t.UpdatedAt, _ = time.Parse(time.RFC3339, m["updated_at"])
 	return t, nil

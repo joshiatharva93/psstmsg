@@ -28,8 +28,15 @@ func newTestStore() (*miniredis.Miniredis, *secretmessage.RedisStore) {
 		panic(err)
 	}
 	client := redis.NewClient(&redis.Options{Addr: mr.Addr(), MaxRetries: -1})
-	return mr, secretmessage.NewRedisStore(client)
+	store, err := secretmessage.NewRedisStore(client, testTokenKey)
+	if err != nil {
+		panic(err)
+	}
+	return mr, store
 }
+
+// testTokenKey is a fixed 32-byte key for encrypting team tokens in tests.
+var testTokenKey = []byte("0123456789abcdef0123456789abcdef")
 
 type OauthToken struct {
 	AccessToken string `json:"access_token"`

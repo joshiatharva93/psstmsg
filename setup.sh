@@ -6,6 +6,17 @@ if [ ! -f .env ]; then
   cp .env.example .env
 fi
 
+# Generate a local token encryption key if .env doesn't have one yet
+if ! grep -q "^TOKEN_ENCRYPTION_KEY=." .env; then
+  echo "Generating TOKEN_ENCRYPTION_KEY in .env..."
+  key=$(openssl rand -base64 32)
+  if grep -q "^TOKEN_ENCRYPTION_KEY=" .env; then
+    sed -i '' "s|^TOKEN_ENCRYPTION_KEY=.*|TOKEN_ENCRYPTION_KEY=${key}|" .env
+  else
+    printf '\nTOKEN_ENCRYPTION_KEY=%s\n' "$key" >> .env
+  fi
+fi
+
 # Local Redis (production uses Upstash; point REDIS_URL at either)
 if ! brew list --formula | grep -q "^redis$"; then
   echo "redis is not installed. Installing via Homebrew..."

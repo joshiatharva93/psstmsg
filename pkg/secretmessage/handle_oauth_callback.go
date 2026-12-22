@@ -1,8 +1,6 @@
 package secretmessage
 
 import (
-	"encoding/json"
-
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 	"golang.org/x/net/context"
@@ -29,44 +27,41 @@ func (ctl *PublicController) HandleOauthCallback(c *gin.Context) {
 		c.Redirect(302, ctl.config.SiteURL+"/error")
 		return
 	}
-	r := token.Extra("raw")
-	b, _ := json.Marshal(r)
-	ctl.logger.Sugar().Infof("%+v", string(b))
-
 	teamMap, ok := token.Extra("team").(map[string]interface{})
 	if !ok {
-		ctl.logger.Error("error unmarshalling team from token", zap.Any("token", token))
+		ctl.logger.Error("oauth response missing team")
 		c.Redirect(302, ctl.config.SiteURL+"/error")
 		return
 	}
 
 	teamID, ok := teamMap["id"].(string)
 	if !ok || teamID == "" {
-		ctl.logger.Error("error unmarshalling teamID from token", zap.Any("token", token))
+		ctl.logger.Error("oauth response missing teamID")
 		c.Redirect(302, ctl.config.SiteURL+"/error")
 		return
 	}
 
 	teamName, ok := teamMap["name"].(string)
 	if !ok || teamName == "" {
-		ctl.logger.Error("error unmarshalling teamName from token", zap.Any("token", token))
+		ctl.logger.Error("oauth response missing teamName")
 		c.Redirect(302, ctl.config.SiteURL+"/error")
 		return
 	}
 
 	scope, ok := token.Extra("scope").(string)
 	if !ok || scope == "" {
-		ctl.logger.Error("error unmarshalling scope from token", zap.Any("token", token))
+		ctl.logger.Error("oauth response missing scope")
 		c.Redirect(302, ctl.config.SiteURL+"/error")
 		return
 	}
 
 	updateTeamErr := ctl.store.SaveTeam(hc, &Team{ID: teamID, AccessToken: token.AccessToken, Scope: scope, Name: teamName})
 	if updateTeamErr != nil {
-		ctl.logger.Error("error saving team", zap.Error(updateTeamErr))
+		ctl.logger.Error("error saving team", zap.Error(updateTeamErr), zap.String("teamID", teamID))
 		c.Redirect(302, ctl.config.SiteURL+"/error")
 		return
 	}
 
+	ctl.logger.Info("workspace installed", zap.String("teamID", teamID))
 	c.Redirect(302, ctl.config.SiteURL+"/success")
 }

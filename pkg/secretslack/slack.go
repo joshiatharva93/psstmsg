@@ -48,7 +48,7 @@ func (srv *SlackService) GetSlackClient(token string) *slack.Client {
 		return client.(*slack.Client)
 	}
 
-	client := slack.New(token, slack.OptionDebug(true))
+	client := slack.New(token)
 	actual, _ := srv.apiClients.LoadOrStore(token, client)
 	return actual.(*slack.Client)
 }
