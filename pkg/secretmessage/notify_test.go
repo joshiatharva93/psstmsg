@@ -101,7 +101,7 @@ var _ = Describe("install notifications", func() {
 		})
 		It("says it was a reinstall", func() {
 			Eventually(posts).Should(HaveLen(1))
-			Expect(posts()[0].Get("text")).To(ContainSubstring("reinstalled psst"))
+			Expect(posts()[0].Get("text")).To(ContainSubstring("reinstalled Psst"))
 		})
 	})
 

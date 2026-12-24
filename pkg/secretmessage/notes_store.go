@@ -22,6 +22,8 @@ const NoteMaxFailures = 5
 var (
 	// ErrWrongVerifier means the note exists but the key or password was wrong.
 	ErrWrongVerifier = errors.New("wrong key or password")
+	// ErrNoteExists means a note with that ID is already stored; SaveNote never overwrites.
+	ErrNoteExists = errors.New("note already exists")
 )
 
 type Note struct {
@@ -56,14 +58,25 @@ func (r *RedisStore) SaveNote(ctx context.Context, n *Note) error {
 	if n.Password {
 		pw = "1"
 	}
-	key := noteKeyPrefix + n.ID
-	_, err := r.client.TxPipelined(ctx, func(p redis.Pipeliner) error {
-		p.HSet(ctx, key, "c", n.Ciphertext, "v", n.Verifier, "p", pw)
-		p.Expire(ctx, key, ttl)
-		return nil
-	})
-	return err
+	ok, err := saveNoteScript.Run(ctx, r.client, []string{noteKeyPrefix + n.ID},
+		n.Ciphertext, n.Verifier, pw, int64(ttl/time.Millisecond)).Int64()
+	if err != nil {
+		return err
+	}
+	if ok == 0 {
+		return ErrNoteExists
+	}
+	return nil
 }
+
+// saveNoteScript stores a note only if its ID is free, with a TTL in milliseconds.
+// Browsers derive the ID from the link's key, so an existing ID is never replaced.
+var saveNoteScript = redis.NewScript(`
+if redis.call('EXISTS', KEYS[1]) == 1 then return 0 end
+redis.call('HSET', KEYS[1], 'c', ARGV[1], 'v', ARGV[2], 'p', ARGV[3])
+redis.call('PEXPIRE', KEYS[1], ARGV[4])
+return 1
+`)
 
 // NoteNeedsPassword reports whether a note exists and whether it was sealed with a password.
 func (r *RedisStore) NoteNeedsPassword(ctx context.Context, id string) (bool, error) {

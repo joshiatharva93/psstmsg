@@ -175,7 +175,7 @@ func SendReinstallMessage(ctl *PublicController, c *gin.Context, s slack.SlashCo
 	responseEphemeral := slack.Message{
 		Msg: slack.Msg{
 			ResponseType: slack.ResponseTypeEphemeral,
-			Text:         fmt.Sprintf(":wave: Hey, psst needs to be (re)installed in this workspace to keep working. <%v/auth/slack|Please click here to install it>", ctl.config.AppURL),
+			Text:         fmt.Sprintf(":wave: Hey, Psst needs to be (re)installed in this workspace to keep working. <%v/auth/slack|Please click here to install it>", ctl.config.AppURL),
 		},
 	}
 	sendMessageEphemeralErr := ctl.slackService.SendResponseUrlMessage(c.Request.Context(), s.ResponseURL, responseEphemeral)

@@ -115,6 +115,7 @@ func TestNotes_RejectsBadInput(t *testing.T) {
 		"non-base64url text": `{"ciphertext":"plain text!","verifier":"` + testVerifier + `"}`,
 		"too long":           `{"ciphertext":"` + strings.Repeat("a", 60001) + `","verifier":"` + testVerifier + `"}`,
 		"not json":           `nope`,
+		"bad id":             `{"id":"NOT-AN-ID","ciphertext":"abc","verifier":"` + testVerifier + `"}`,
 	} {
 		code, _, _ := jsonReq(r, "POST", "/api/notes", body)
 		assert.Equal(t, http.StatusBadRequest, code, name)
@@ -124,6 +125,22 @@ func TestNotes_RejectsBadInput(t *testing.T) {
 	for _, k := range keys() {
 		assert.False(t, strings.HasPrefix(k, "psst:note:"))
 	}
+}
+
+func TestNotes_ClientIDIsUsedAndNeverOverwritten(t *testing.T) {
+	r, _ := notesRouter(t)
+	id := strings.Repeat("a", 26)
+	body := `{"id":"` + id + `","ciphertext":"Zmlyc3Q","verifier":"` + testVerifier + `"}`
+	code, out, _ := jsonReq(r, "POST", "/api/notes", body)
+	require.Equal(t, http.StatusCreated, code, out)
+	assert.Equal(t, id, out["id"])
+
+	code, _, _ = jsonReq(r, "POST", "/api/notes", `{"id":"`+id+`","ciphertext":"c2Vjb25k","verifier":"`+wrongVerifier+`"}`)
+	assert.Equal(t, http.StatusConflict, code)
+
+	code, out, _ = jsonReq(r, "POST", "/api/notes/"+id+"/open", `{"verifier":"`+testVerifier+`"}`)
+	require.Equal(t, http.StatusOK, code)
+	assert.Equal(t, "Zmlyc3Q", out["ciphertext"])
 }
 
 func TestNotes_CORSOnlyForSite(t *testing.T) {

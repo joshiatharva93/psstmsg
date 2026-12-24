@@ -36,12 +36,12 @@ form.addEventListener("submit", async (e) => {
     const res = await fetch(`${apiBase()}/api/notes`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ciphertext: sealed.ciphertext, verifier: sealed.verifier, password: !!pw, expires }),
+      body: JSON.stringify({ id: sealed.id, ciphertext: sealed.ciphertext, verifier: sealed.verifier, password: !!pw, expires }),
     });
     const body = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(body.error || "Couldn't create the note. Please try again.");
 
-    link.value = `${location.origin}/n#${body.id}.${sealed.key}`;
+    link.value = `${location.origin}/note#${sealed.key}`;
     $("result-info").textContent = pw
       ? `Expires in ${expiryText[expires]} if unread. The reader also needs the password: send it a different way.`
       : `Expires in ${expiryText[expires]} if unread.`;
@@ -53,7 +53,7 @@ form.addEventListener("submit", async (e) => {
     link.focus();
     link.select();
   } catch (ex) {
-    showError(ex instanceof TypeError ? "Couldn't reach psst. Check your connection and try again." : ex.message);
+    showError(ex instanceof TypeError ? "Couldn't reach Psst. Check your connection and try again." : ex.message);
   } finally {
     createBtn.disabled = false;
     createBtn.textContent = "Create secret link";

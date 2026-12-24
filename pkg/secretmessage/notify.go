@@ -31,9 +31,9 @@ func (ctl *PublicController) notifyInstall(teamID, teamName string, reinstall bo
 
 	var text string
 	if reinstall {
-		text = fmt.Sprintf(":arrows_counterclockwise: *%s* reinstalled psst (`%s`).", escapeMrkdwn(teamName), teamID)
+		text = fmt.Sprintf(":arrows_counterclockwise: *%s* reinstalled Psst (`%s`).", escapeMrkdwn(teamName), teamID)
 	} else {
-		text = fmt.Sprintf(":tada: New workspace: *%s* installed psst (`%s`).", escapeMrkdwn(teamName), teamID)
+		text = fmt.Sprintf(":tada: New workspace: *%s* installed Psst (`%s`).", escapeMrkdwn(teamName), teamID)
 		if total, err := ctl.store.CountTeams(ctx); err == nil {
 			text += fmt.Sprintf(" That makes *%d* in total", total)
 			if total < marketplaceMinInstalls {
