@@ -1,0 +1,3 @@
+# Old note links (/n#<id>.<key>). Browsers keep the #fragment across redirects.
+/n /note 301
+/n.html /note 301

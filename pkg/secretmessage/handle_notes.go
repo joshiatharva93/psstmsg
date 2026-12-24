@@ -37,6 +37,9 @@ var (
 )
 
 type createNoteRequest struct {
+	// ID is derived in the browser from the link's key (HKDF), so the link carries the
+	// key alone. Pages from before that change send no ID and get a random one.
+	ID         string `json:"id"`
 	Ciphertext string `json:"ciphertext"`
 	Verifier   string `json:"verifier"`
 	Password   bool   `json:"password"`
@@ -114,8 +117,17 @@ func (ctl *PublicController) HandleCreateNote(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request."})
 		return
 	}
-	n := &Note{ID: newNoteID(), Ciphertext: req.Ciphertext, Verifier: req.Verifier, Password: req.Password, ExpiresAt: time.Now().Add(ttl)}
-	if err := ctl.store.SaveNote(c.Request.Context(), n); err != nil {
+	if req.ID == "" {
+		req.ID = newNoteID()
+	} else if !noteIDRE.MatchString(req.ID) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request."})
+		return
+	}
+	n := &Note{ID: req.ID, Ciphertext: req.Ciphertext, Verifier: req.Verifier, Password: req.Password, ExpiresAt: time.Now().Add(ttl)}
+	if err := ctl.store.SaveNote(c.Request.Context(), n); errors.Is(err, ErrNoteExists) {
+		c.JSON(http.StatusConflict, gin.H{"error": "Couldn't save the note. Please try again."})
+		return
+	} else if err != nil {
 		ctl.logger.Error("error saving note", zap.Error(err))
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Couldn't save the note. Please try again."})
 		return

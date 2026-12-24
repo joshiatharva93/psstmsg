@@ -1,4 +1,4 @@
-import { keysFor, unseal, apiBase } from "./crypto.js";
+import { keysFor, unseal, apiBase, parseLink } from "./crypto.js";
 
 const $ = (id) => document.getElementById(id);
 const states = ["st-loading", "st-invalid", "st-gone", "st-ready", "st-open"];
@@ -6,9 +6,10 @@ function show(id) {
   for (const s of states) $(s).hidden = s !== id;
 }
 
-// Link format: /n#<id>.<key>. Both live in the fragment, so neither reaches any server
-// when the page loads, and link previews can't open the note.
-const [id, key] = location.hash.slice(1).split(".");
+// Link format: /note#<key>, or /n#<id>.<key> for older links (redirected here). The key
+// lives in the fragment, so it never reaches any server, and link previews can't open
+// the note.
+let id = "", key = "";
 const api = apiBase();
 let needsPassword = false;
 
@@ -18,7 +19,9 @@ function showError(msg) {
 }
 
 async function init() {
-  if (!/^[a-z2-7]{26}$/.test(id || "") || !/^[A-Za-z0-9_-]{43}$/.test(key || "")) return show("st-invalid");
+  const link = await parseLink(location.hash.slice(1)).catch(() => null);
+  if (!link) return show("st-invalid");
+  ({ id, key } = link);
   try {
     const res = await fetch(`${api}/api/notes/${id}`);
     if (res.status === 404) return show("st-gone");
@@ -29,7 +32,7 @@ async function init() {
     if (needsPassword) $("pw").focus();
   } catch {
     show("st-ready");
-    showError("Couldn't reach psst. Check your connection and reload the page.");
+    showError("Couldn't reach Psst. Check your connection and reload the page.");
     $("reveal").disabled = true;
   }
 }
@@ -64,11 +67,11 @@ $("st-ready").addEventListener("submit", async (e) => {
 
     $("note").value = await unseal(aesKey, body.ciphertext);
     // The note is gone from the server; drop the key from the address bar and history too.
-    history.replaceState(null, "", "/n");
+    history.replaceState(null, "", "/note");
     show("st-open");
     $("note").focus();
   } catch (ex) {
-    if (ex instanceof TypeError) showError("Couldn't reach psst. Check your connection and try again.");
+    if (ex instanceof TypeError) showError("Couldn't reach Psst. Check your connection and try again.");
     else if (ex && ex.name === "OperationError") showError("Couldn't decrypt the note.");
     else showError((ex && ex.message) || "Something went wrong. Please try again.");
   } finally {
