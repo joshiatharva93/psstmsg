@@ -26,7 +26,7 @@
         <h1>Secrets in Slack that<br>disappear after one read.</h1>
         <p class="lede">Type <code>/psst</code> and your message. Your teammate opens it once, privately, and then it is gone for good. Nothing sensitive is left in channel history.</p>
         <a class="cta" href="https://app.psstmsg.com/auth/slack"><img alt="Add to Slack" height="40" width="139" src="https://platform.slack-edge.com/img/add_to_slack.png" srcset="https://platform.slack-edge.com/img/add_to_slack.png 1x, https://platform.slack-edge.com/img/add_to_slack@2x.png 2x"></a>
-        <p class="fine">Free. Installs in about 10 seconds. Not on Slack? <a href="/">Send a note by link</a>.</p>
+        <p class="fine">Installs in about 10 seconds. Not on Slack? <a href="/">Send a note by link</a>.</p>
 
         <div class="demo" aria-label="Example">
           <div class="cmd"><b>/psst</b> the staging db password is hunter2</div>
@@ -75,7 +75,6 @@
         <details><summary>Can psst read my messages?</summary><p>We store only the encrypted text. The key is in the Slack button, so the stored data alone can't be decrypted. To show the message to the reader, our server briefly decrypts it while handling the click and keeps no copy.</p></details>
         <details><summary>Does Slack see the message?</summary><p>The reader's private view is delivered through Slack, so Slack's systems carry it the way they carry any message. What psst prevents is the secret sitting in channel history, search and exports.</p></details>
         <details><summary>How long do secrets last?</summary><p>Until they are read, or until they expire: 7 days by default, at most 30. Pick a date with the <code>/psst</code> form.</p></details>
-        <details><summary>What does it cost?</summary><p>psst is free.</p></details>
       </section>
     </main>
 
