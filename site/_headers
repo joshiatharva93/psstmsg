@@ -3,4 +3,8 @@
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), microphone=(), geolocation=()
-  Content-Security-Policy: default-src 'self'; img-src 'self' https://platform.slack-edge.com; style-src 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; connect-src 'self' https://app.psstmsg.com; img-src 'self' https://platform.slack-edge.com; style-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+
+/n
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store

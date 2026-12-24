@@ -19,17 +19,25 @@
   <div class="wrap">
     <header class="site">
       <a class="logo" href="/"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#6d5692"/><path d="M152 120 H360 A40 40 0 0 1 400 160 V304 A40 40 0 0 1 360 344 H222 L158 404 L166 344 H152 A40 40 0 0 1 112 304 V160 A40 40 0 0 1 152 120 Z" fill="#fff"/><circle cx="256" cy="206" r="36" fill="#6d5692"/><path d="M238 226 L222 296 H290 L274 226 Z" fill="#6d5692"/></svg>psst</a>
-      <nav><a href="/#how">How it works</a><a href="/support">Support</a><a href="/privacy">Privacy</a></nav>
+      <nav><a href="/">New note</a><a href="/slack">Slack app</a><a href="/support">Support</a><a href="/privacy">Privacy</a></nav>
     </header>
     <main class="doc">
       <h1>Support</h1>
       <p>Email <a href="mailto:support@psstmsg.com">support@psstmsg.com</a> and we'll get back to you.</p>
 
-      <h2>Install</h2>
+      <h2>Notes by link</h2>
+      <ul>
+        <li>Write a note on the <a href="/">home page</a> and copy the link. Anyone who opens the link first can read it once.</li>
+        <li>Links look like <code>psstmsg.com/n#…</code>. Send the whole thing: the part after <code>#</code> is the key.</li>
+        <li>We can't recover a note, its link or its password. If a link stops working, the note was read, expired, or had too many wrong password attempts.</li>
+      </ul>
+
+      <h2>Slack app</h2>
+      <h3>Install</h3>
       <p><a class="cta" href="https://app.psstmsg.com/auth/slack"><img alt="Add to Slack" height="40" width="139" src="https://platform.slack-edge.com/img/add_to_slack.png" srcset="https://platform.slack-edge.com/img/add_to_slack.png 1x, https://platform.slack-edge.com/img/add_to_slack@2x.png 2x"></a></p>
       <p>Approve the permissions and you're done. psst asks for two: posting messages (<code>chat:write</code>) and the <code>/psst</code> command (<code>commands</code>).</p>
 
-      <h2>Use</h2>
+      <h3>Use</h3>
       <ul>
         <li><code>/psst your message</code> sends a secret that expires in 7 days.</li>
         <li><code>/psst</code> on its own opens a form where you can pick the expiry date, up to 30 days.</li>

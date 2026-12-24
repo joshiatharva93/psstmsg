@@ -19,14 +19,22 @@
   <div class="wrap">
     <header class="site">
       <a class="logo" href="/"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#6d5692"/><path d="M152 120 H360 A40 40 0 0 1 400 160 V304 A40 40 0 0 1 360 344 H222 L158 404 L166 344 H152 A40 40 0 0 1 112 304 V160 A40 40 0 0 1 152 120 Z" fill="#fff"/><circle cx="256" cy="206" r="36" fill="#6d5692"/><path d="M238 226 L222 296 H290 L274 226 Z" fill="#6d5692"/></svg>psst</a>
-      <nav><a href="/#how">How it works</a><a href="/support">Support</a><a href="/privacy">Privacy</a></nav>
+      <nav><a href="/">New note</a><a href="/slack">Slack app</a><a href="/support">Support</a><a href="/privacy">Privacy</a></nav>
     </header>
     <main class="doc">
       <h1>Privacy Policy</h1>
       <p class="updated">Last updated December 22, 2026</p>
-      <p>psst ("we") is a Slack app for sending messages that delete themselves after being read once. This policy explains what data psst handles. In short: we keep as little as possible, for as short a time as possible.</p>
+      <p>psst ("we") lets you send messages that delete themselves after being read once: as notes shared by link on psstmsg.com, and through our Slack app. This policy explains what data psst handles. In short: we keep as little as possible, for as short a time as possible.</p>
 
-      <h2>Secret messages</h2>
+      <h2>Notes on psstmsg.com</h2>
+      <ul>
+        <li>Your note is encrypted in your browser with AES-256-GCM before it is sent to us. The key is generated in your browser and placed only in the part of the link after <code>#</code>, which browsers do not send to servers. <b>We never receive the key or your password, so we cannot read your notes.</b></li>
+        <li>We store the encrypted note, whether it has a password, and a check value derived from the key. The check value lets us confirm a reader has the right link (and password) before we hand over the encrypted note; it cannot be used to decrypt it.</li>
+        <li>When the note is opened, we delete it in the same step. Unopened notes are deleted automatically at the expiry the sender chose (at most 7 days), or after 5 wrong password attempts.</li>
+        <li>To prevent abuse, we count requests per IP address for one hour.</li>
+      </ul>
+
+      <h2>Secret messages in Slack</h2>
       <ul>
         <li>When you send a secret, we encrypt it with AES-GCM using a random key. <b>The key is never stored on our servers.</b> It is placed only in the Slack button attached to the envelope.</li>
         <li>We store the encrypted text, under an identifier derived by hashing the key, so the stored data cannot be decrypted on its own.</li>
@@ -39,7 +47,7 @@
       <p>When a workspace installs psst, we store the workspace ID, workspace name, the permissions granted, and the bot access token Slack issues. The token is stored encrypted, and we need it to open the <code>/psst</code> form. We keep this while psst is installed. Email <a href="mailto:support@psstmsg.com">support@psstmsg.com</a> to have it deleted.</p>
 
       <h2>Logs</h2>
-      <p>Our server keeps short-lived operational logs (request time, path, status, IP address, and error details) to keep the service running and to investigate problems. Logs never contain message contents.</p>
+      <p>Our server keeps short-lived operational logs (request time, path, status, IP address, and error details) to keep the service running and to investigate problems. Logs never contain message contents, keys or passwords.</p>
 
       <h2>Cookies and tracking</h2>
       <p>This website uses no cookies, analytics, or trackers. During installation, the app sets one short-lived cookie to protect the Slack sign-in flow against forgery.</p>
@@ -48,7 +56,7 @@
       <ul>
         <li><b>Slack</b> delivers commands and messages.</li>
         <li><b>Fly.io</b> hosts the app server (United States).</li>
-        <li><b>Upstash</b> provides the encrypted message and installation storage (United States).</li>
+        <li><b>Upstash</b> provides storage for encrypted notes and messages and for installations (United States).</li>
         <li><b>Cloudflare</b> hosts this website and provides DNS.</li>
       </ul>
       <p>We do not sell or share data with anyone else, and we do not use it for advertising.</p>
