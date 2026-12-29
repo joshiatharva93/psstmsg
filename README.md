@@ -24,16 +24,11 @@ See [DEVELOPMENT.md](DEVELOPMENT.md).
 psst is a fork of [neufeldtech/secretmessage-go](https://github.com/neufeldtech/secretmessage-go) by Jordan Neufeld. Its hosted service (secretmessage.xyz) is shutting down at the end of 2026.
 
 ## License
-The MIT License (MIT)
-Copyright (c) 2016 Jordan Neufeld
-Copyright (c) 2026 Atharva Joshi
 
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+Psst is licensed under the **GNU Affero General Public License v3.0** ([LICENSE](LICENSE)). If you run a modified version as a network service, the AGPL requires you to offer your users its source code.
 
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+Psst started as a fork of [secretmessage-go](https://github.com/neufeldtech/secretmessage-go) by Jordan Neufeld, which is MIT-licensed. That code, and Psst changes published before 2026-12-30, remain available under the MIT license and keep their notice in [LICENSE-MIT](LICENSE-MIT). Code added from 2026-12-30 on is AGPL-3.0 only, and the project as a whole is distributed under the AGPL.
 
 ## Name and branding
 
-The MIT license above covers the source code. It does not cover the "psst" name, the psst logo, or the content of the psstmsg.com website in `site/`. Forks are welcome, but please run them under a different name.
+The licenses above cover the source code. They do not cover the "Psst" name, the Psst logo, or the content of the psstmsg.com website in `site/`. Forks are welcome, but please run them under a different name.
