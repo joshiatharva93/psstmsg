@@ -187,3 +187,23 @@ func TestRedisStore_OpenNoteIsReadOnce(t *testing.T) {
 	wg.Wait()
 	assert.EqualValues(t, 1, wins.Load())
 }
+
+func TestNotes_UsageCountersHoldCountsOnly(t *testing.T) {
+	mr, store := newTestStore()
+	defer mr.Close()
+	r := secretmessage.NewController(secretmessage.Config{SiteURL: "https://psstmsg.com"}, store, nil).ConfigureRoutes()
+	id := createNote(t, r, false, "1h")
+	code, _, _ := jsonReq(r, "POST", "/api/notes/"+id+"/open", `{"verifier":"`+testVerifier+`"}`)
+	require.Equal(t, http.StatusOK, code)
+
+	day := "psst:stats:" + time.Now().UTC().Format("2006-01-02")
+	assert.Equal(t, "1", mr.HGet(day, "note_created"))
+	assert.Equal(t, "1", mr.HGet(day, "note_opened"))
+	fields, err := mr.HKeys(day)
+	require.NoError(t, err)
+	assert.ElementsMatch(t, []string{"note_created", "note_opened"}, fields)
+	assert.Greater(t, mr.TTL(day), 300*24*time.Hour)
+
+	require.NoError(t, store.Count(context.Background(), "secret_sent", "T123"))
+	assert.Equal(t, "1", mr.HGet("psst:usage:"+time.Now().UTC().Format("2006-01"), "T123"))
+}

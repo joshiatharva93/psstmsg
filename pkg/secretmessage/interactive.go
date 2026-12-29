@@ -40,6 +40,7 @@ func CallbackReadSecret(ctl *PublicController, c *gin.Context, i slack.Interacti
 		c.Data(code, gin.MIMEJSON, res)
 		return
 	}
+	ctl.count(EventSecretRead, "")
 
 	// Decrypt the secret
 	var secretDecrypted string
@@ -139,7 +140,7 @@ func CallbackViewSubmission(ctl *PublicController, c *gin.Context, i slack.Inter
 		opts = append(opts, WithExpiryDate(expiry))
 	}
 
-	err := PrepareAndSendSecretEnvelope(ctl, c, secretTextVal, i.User.Name, i.View.PrivateMetadata, opts...)
+	err := PrepareAndSendSecretEnvelope(ctl, c, i.Team.ID, secretTextVal, i.User.Name, i.View.PrivateMetadata, opts...)
 	if err != nil {
 		ctl.logger.Error("error preparing and sending secret envelope", zap.Error(err), zap.String("teamID", i.Team.ID), zap.String("userName", i.User.Name))
 		respondWithViewErrors(c, map[string]string{"secret_text_input": "Sorry, something went wrong sending your secret. Please try again."})

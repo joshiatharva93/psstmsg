@@ -243,7 +243,7 @@ var _ = Describe("/interactive", func() {
 				Expect(serverResponse.Code).To(Equal(http.StatusOK))
 			})
 			It("should keep a secret picked for today until the end of the day", func() {
-				keys := mr.Keys()
+				keys := secretKeys(mr)
 				Expect(keys).To(HaveLen(1))
 				endOfDay := time.Now().UTC().Truncate(24 * time.Hour).Add(24*time.Hour - time.Second)
 				Expect(mr.TTL(keys[0])).To(BeNumerically("~", time.Until(endOfDay), 5*time.Second))
@@ -301,7 +301,7 @@ var _ = Describe("/interactive", func() {
 			BeforeEach(func() { pickedDate = "" })
 			It("uses the default 7 day expiry", func() {
 				Expect(serverResponse.Code).To(Equal(http.StatusOK))
-				keys := mr.Keys()
+				keys := secretKeys(mr)
 				Expect(keys).To(HaveLen(1))
 				Expect(mr.TTL(keys[0])).To(BeNumerically("~", 7*24*time.Hour, time.Minute))
 			})
