@@ -65,7 +65,7 @@ func CallbackReadSecret(ctl *PublicController, c *gin.Context, i slack.Interacti
 				Fallback:   "Secret message",
 				Text:       secretDecrypted,
 				CallbackID: fmt.Sprintf("%s:%v", actions.DeleteMessage, secretID),
-				Color:      "#6D5692",
+				Color:      "#C5F04A",
 				Footer: func() string {
 					footerText := "The above message is only visible to you and will disappear when your Slack client reloads. To remove it immediately, press the delete button"
 					if notice := ctl.GetShutdownNotice(); notice != "" {

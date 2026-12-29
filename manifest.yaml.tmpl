@@ -1,11 +1,11 @@
 display_information:
-  name: psst
+  name: Psst
   description: Send self-destructing secret messages
-  background_color: "#6D5692"
-  long_description: "psst lets you share passwords, keys and other sensitive text in Slack without leaving it in the channel history. Type /psst followed by your message (or just /psst to open a form). Everyone sees an envelope; the first person to open it reads the message privately, and it is deleted for good. Unread messages expire automatically (7 days by default, 30 days max)."
+  background_color: "#0c0e12"
+  long_description: "Psst lets you share passwords, API keys and other sensitive text in Slack without leaving them in channel history. Type /psst followed by your message, or just /psst to open a form. The channel sees a sealed envelope. The first person to open it reads the message privately, the envelope disappears, and the secret is deleted for good. Secrets are stored encrypted, and the key to unlock one is never saved on our servers. Unread messages expire automatically: 7 days by default, 30 days at most."
 features:
   bot_user:
-    display_name: psst
+    display_name: Psst
     always_online: true
   slash_commands:
     - command: /psst
