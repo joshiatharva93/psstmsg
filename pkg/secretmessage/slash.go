@@ -16,7 +16,7 @@ import (
 )
 
 // PrepareAndSendSecretEnvelope encrypts the secret, stores in db, and sends the 'envelope' back to slack
-func PrepareAndSendSecretEnvelope(ctl *PublicController, c *gin.Context, secretText string, UserName string, ResponseUrl string, options ...SecretOption) error {
+func PrepareAndSendSecretEnvelope(ctl *PublicController, c *gin.Context, teamID string, secretText string, UserName string, ResponseUrl string, options ...SecretOption) error {
 	hc := c.Request.Context()
 
 	secretID := rand.Text()
@@ -33,6 +33,7 @@ func PrepareAndSendSecretEnvelope(ctl *PublicController, c *gin.Context, secretT
 		ctl.logger.Error("error storing secret", zap.Error(storeErr))
 		return storeErr
 	}
+	ctl.count(EventSecretSent, teamID)
 
 	footerMsg := fmt.Sprintf("Message expires <!date^%d^{date_pretty}|%s>", sec.ExpiresAt.Unix(), sec.ExpiresAt.Format("2006-01-02 15:04 MST"))
 	if notice := ctl.GetShutdownNotice(); notice != "" {
@@ -46,7 +47,7 @@ func PrepareAndSendSecretEnvelope(ctl *PublicController, c *gin.Context, secretT
 				Title:      fmt.Sprintf("%v sent a secret message", UserName),
 				Fallback:   fmt.Sprintf("%v sent a secret message", UserName),
 				CallbackID: fmt.Sprintf("%s:%v", actions.ReadMessage, secretID),
-				Color:      "#6D5692",
+				Color:      "#C5F04A",
 				Footer:     footerMsg,
 				Actions: []slack.AttachmentAction{{
 					Name:  "readMessage",
@@ -135,7 +136,7 @@ func SlashSecret(ctl *PublicController, c *gin.Context, s slack.SlashCommand) {
 		err = PromptCreateSecretModal(ctl, c, s)
 	default:
 		// If user provided text inline, do the old behaviour
-		err = PrepareAndSendSecretEnvelope(ctl, c, s.Text, s.UserName, s.ResponseURL)
+		err = PrepareAndSendSecretEnvelope(ctl, c, s.TeamID, s.Text, s.UserName, s.ResponseURL)
 	}
 	if errors.Is(err, ErrNotFound) {
 		// The form needs the workspace's token; without an install, ask them to (re)install.

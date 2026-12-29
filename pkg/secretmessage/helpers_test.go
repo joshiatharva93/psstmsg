@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 
+	"strings"
+
 	"github.com/alicebob/miniredis/v2"
 	"github.com/joshiatharva93/psstmsg/pkg/secretmessage"
 	"github.com/redis/go-redis/v9"
@@ -45,4 +47,15 @@ type OauthToken struct {
 		Name string `json:"name"`
 		ID   string `json:"id"`
 	} `json:"team"`
+}
+
+// secretKeys lists stored Slack secrets, ignoring usage counters and other keys.
+func secretKeys(mr *miniredis.Miniredis) []string {
+	var out []string
+	for _, k := range mr.Keys() {
+		if strings.HasPrefix(k, "psst:secret:") {
+			out = append(out, k)
+		}
+	}
+	return out
 }

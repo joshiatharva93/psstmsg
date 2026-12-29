@@ -132,6 +132,7 @@ func (ctl *PublicController) HandleCreateNote(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Couldn't save the note. Please try again."})
 		return
 	}
+	ctl.count(EventNoteCreated, "")
 	c.JSON(http.StatusCreated, gin.H{"id": n.ID, "expires_at": n.ExpiresAt.UTC().Format(time.RFC3339)})
 }
 
@@ -182,6 +183,7 @@ func (ctl *PublicController) HandleOpenNote(c *gin.Context) {
 		ctl.logger.Error("error opening note", zap.Error(err))
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Something went wrong. Please try again."})
 	default:
+		ctl.count(EventNoteOpened, "")
 		c.JSON(http.StatusOK, gin.H{"ciphertext": ct})
 	}
 }

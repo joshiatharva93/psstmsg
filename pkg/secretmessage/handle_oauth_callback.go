@@ -67,6 +67,11 @@ func (ctl *PublicController) HandleOauthCallback(c *gin.Context) {
 		return
 	}
 
+	if existed {
+		ctl.count(EventReinstall, "")
+	} else {
+		ctl.count(EventInstall, "")
+	}
 	ctl.logger.Info("workspace installed", zap.String("teamID", teamID), zap.Bool("reinstall", existed))
 	go ctl.notifyInstall(teamID, teamName, existed)
 	c.Redirect(302, ctl.config.SiteURL+"/success")

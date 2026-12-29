@@ -33,6 +33,8 @@ type Store interface {
 	SaveNote(ctx context.Context, n *Note) error
 	NoteNeedsPassword(ctx context.Context, id string) (bool, error)
 	OpenNote(ctx context.Context, id, verifier string) (ciphertext string, failures int, err error)
+	// Count adds to the usage counters (see stats.go).
+	Count(ctx context.Context, event, teamID string) error
 	// Allow is a fixed-window rate limit: true while key has been hit at most limit times.
 	Allow(ctx context.Context, key string, limit int, window time.Duration) (bool, error)
 }
