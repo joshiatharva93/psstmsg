@@ -92,7 +92,7 @@ var _ = Describe("/psst", func() {
 			Expect(secretKeys).To(HaveLen(1))
 			Expect(secretKeys[0]).To(MatchRegexp(`^psst:secret:[a-f0-9]{64}$`))
 			val, _ := mr.Get(secretKeys[0])
-			Expect(val).To(MatchRegexp(`^[a-f0-9]{1,}$`))
+			Expect(val).To(MatchRegexp(`^v2:[a-f0-9]{1,}$`))
 			Expect(val).NotTo(ContainSubstring("this is my secret"))
 			Expect(mr.TTL(secretKeys[0])).To(BeNumerically("~", 7*24*time.Hour, time.Minute))
 		})
