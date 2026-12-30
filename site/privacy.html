@@ -48,26 +48,38 @@
 }
   </script>
 </head>
-<body>
+<body class="home">
   <div class="wrap">
     <header class="site">
       <a class="logo" href="/"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#c5f04a"/><path d="M152 120 H360 A40 40 0 0 1 400 160 V304 A40 40 0 0 1 360 344 H222 L158 404 L166 344 H152 A40 40 0 0 1 112 304 V160 A40 40 0 0 1 152 120 Z" fill="#0c0e12"/><circle cx="256" cy="206" r="36" fill="#c5f04a"/><path d="M238 226 L222 296 H290 L274 226 Z" fill="#c5f04a"/></svg>Psst</a>
       <nav><a href="/">Notes</a><a href="/slack">Slack</a></nav>
     </header>
-    <main class="doc">
-      <h1>Privacy Policy</h1>
-      <p class="updated">Last updated December 30, 2026</p>
-      <p>Psst ("we") lets you send messages that delete themselves after being read once: as notes shared by link on psstmsg.com, and through our Slack app. This policy explains what data Psst handles. In short: we keep as little as possible, for as short a time as possible.</p>
-
-      <h2>Notes on psstmsg.com</h2>
+    <main class="page">
+      <div class="page-hero">
+        <p class="kicker">Privacy policy</p>
+        <h1>We keep as little as possible.</h1>
+        <p class="lede">Last updated December 30, 2026</p>
+      </div>
+      <ul class="summary" aria-label="The short version">
+        <li class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><b>We can't read your notes</b><p>They're encrypted in your browser, and the key never reaches us.</p></li>
+        <li class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3M21 12v2"/></svg><b>Slack keys aren't stored</b><p>The key to each Slack secret lives only in its button.</p></li>
+        <li class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a17 17 0 0 1-2.6 3.2M6.6 6.6C4.3 8.1 3 12 3 12s4 6 9 6a8.6 8.6 0 0 0 4.4-1.2"/></svg><b>No cookies or trackers</b><p>No analytics or ads on this site, and we never sell data.</p></li>
+      </ul>
+      <div class="doc-grid">
+        <nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ol><li><a href="#notes-on-psstmsg-com">Notes on psstmsg.com</a></li><li><a href="#secret-messages-in-slack">Secret messages in Slack</a></li><li><a href="#workspace-installation">Workspace installation</a></li><li><a href="#usage-counts">Usage counts</a></li><li><a href="#logs">Logs</a></li><li><a href="#cookies-and-tracking">Cookies and tracking</a></li><li><a href="#service-providers">Service providers</a></li><li><a href="#changes-and-contact">Changes and contact</a></li></ol></nav>
+        <div class="doc-body">
+          <p>Psst ("we") lets you send messages that delete themselves after being read once: as notes shared by link on psstmsg.com, and through our Slack app. This policy explains what data Psst handles. In short: we keep as little as possible, for as short a time as possible.</p>
+                <section id="notes-on-psstmsg-com">
+          <h2>Notes on psstmsg.com</h2>
       <ul>
         <li>Your note is encrypted in your browser with AES-256-GCM before it is sent to us. The key is generated in your browser and placed only in the part of the link after <code>#</code>, which browsers do not send to servers. <b>We never receive the key or your password, so we cannot read your notes.</b></li>
         <li>We store the encrypted note, whether it has a password, and a check value derived from the key. The check value lets us confirm a reader has the right link (and password) before we hand over the encrypted note; it cannot be used to decrypt it.</li>
         <li>When the note is opened, we delete it in the same step. Unopened notes are deleted automatically at the expiry the sender chose (at most 7 days), or after 5 wrong password attempts.</li>
         <li>To prevent abuse, we count requests per IP address for one hour.</li>
       </ul>
-
-      <h2>Secret messages in Slack</h2>
+        </section>
+        <section id="secret-messages-in-slack">
+          <h2>Secret messages in Slack</h2>
       <ul>
         <li>When you send a secret, we encrypt it with AES-GCM using a random key. <b>The key is never stored on our servers.</b> It is placed only in the Slack button attached to the envelope.</li>
         <li>We store the encrypted text, under an identifier derived by hashing the key, so the stored data cannot be decrypted on its own.</li>
@@ -75,20 +87,25 @@
         <li>Unread secrets are deleted automatically at their expiry time: 7 days by default, never more than 30.</li>
         <li>The sender's Slack username is shown on the envelope. We do not store it.</li>
       </ul>
-
-      <h2>Workspace installation</h2>
+        </section>
+        <section id="workspace-installation">
+          <h2>Workspace installation</h2>
       <p>When a workspace installs Psst, we store the workspace ID, workspace name, the permissions granted, and the bot access token Slack issues. The token is stored encrypted, and we need it to open the <code>/psst</code> form. We keep this while Psst is installed. Email <a href="mailto:support@psstmsg.com">support@psstmsg.com</a> to have it deleted.</p>
-
-      <h2>Usage counts</h2>
+        </section>
+        <section id="usage-counts">
+          <h2>Usage counts</h2>
       <p>To see how Psst is used, we keep daily totals: how many notes were created and opened, how many Slack secrets were sent and read, and how many workspaces installed Psst. For each workspace we also count how many secrets it sent that month. These are numbers only. They never include message contents, keys, user names or IP addresses, and we delete them after about 13 months.</p>
-
-      <h2>Logs</h2>
+        </section>
+        <section id="logs">
+          <h2>Logs</h2>
       <p>Our server keeps short-lived operational logs (request time, path, status, IP address, and error details) to keep the service running and to investigate problems. Logs never contain message contents, keys or passwords.</p>
-
-      <h2>Cookies and tracking</h2>
+        </section>
+        <section id="cookies-and-tracking">
+          <h2>Cookies and tracking</h2>
       <p>This website uses no cookies, analytics, or trackers. During installation, the app sets one short-lived cookie to protect the Slack sign-in flow against forgery.</p>
-
-      <h2>Service providers</h2>
+        </section>
+        <section id="service-providers">
+          <h2>Service providers</h2>
       <ul>
         <li><b>Slack</b> delivers commands and messages.</li>
         <li><b>Fly.io</b> hosts the app server (United States).</li>
@@ -96,9 +113,13 @@
         <li><b>Cloudflare</b> hosts this website and provides DNS.</li>
       </ul>
       <p>We do not sell or share data with anyone else, and we do not use it for advertising.</p>
-
-      <h2>Changes and contact</h2>
+        </section>
+        <section id="changes-and-contact">
+          <h2>Changes and contact</h2>
       <p>If this policy changes, we'll update the date above. Questions: <a href="mailto:support@psstmsg.com">support@psstmsg.com</a>.</p>
+        </section>
+        </div>
+      </div>
     </main>
 
     <footer class="site">
