@@ -3,8 +3,6 @@ package secretmessage_test
 import (
 	"context"
 	"encoding/json"
-	"fmt"
-	"io"
 	"log"
 	"net/http"
 	"net/http/httptest"
@@ -31,21 +29,17 @@ var _ = Describe("/interactive", func() {
 	var serverResponse *httptest.ResponseRecorder
 	secretID := "monkey"
 	secretIDHashed := "000c285457fc971f862a79b786476c78812c8897063c6fa9c045f579a3b2d63f"
-	encryptedPayload := "30303030303030303030303029c9922a9be75ba2e6be5afd32d19387baea51fa577c0c51dc9809a54adb9085490f109237d15a3262a585"
+	encryptedPayload := "v2:303030303030303030303030cc97104d020a4308503b56174888dbaa0b7a5ad625826f55591c76864cf408c11e4154c9345182a8ac0fed"
+	legacyPayload := "30303030303030303030303029c9922a9be75ba2e6be5afd32d19387baea51fa577c0c51dc9809a54adb9085490f109237d15a3262a585"
+	form := map[string]string{"Content-Type": "application/x-www-form-urlencoded"}
 
 	Describe("Get Secret", func() {
-		interactionPayload := slack.InteractionCallback{
-			CallbackID: fmt.Sprintf("%s:%v", actions.ReadMessage, secretID),
-		}
-		interactionBytes, err := json.Marshal(interactionPayload)
-		if err != nil {
-			panic(err)
-		}
-		requestBody := url.Values{
-			"payload": []string{string(interactionBytes)},
-		}
+		var replies *posts
 
 		BeforeEach(func() {
+			httpmock.Activate()
+			replies = &posts{}
+			httpmock.RegisterResponder("POST", bkClickURL, replies.responder())
 			mr, store = newTestStore()
 			ctl = secretmessage.NewController(
 				secretmessage.Config{SkipSignatureValidation: true},
@@ -55,9 +49,10 @@ var _ = Describe("/interactive", func() {
 		})
 		JustBeforeEach(func() {
 			router = ctl.ConfigureRoutes()
-			serverResponse = doHttpRequest(router, strings.NewReader(requestBody.Encode()), map[string]string{"Content-Type": "application/x-www-form-urlencoded"}, "POST", "/interactive")
+			serverResponse = doHttpRequest(router, strings.NewReader(blockActionPayload(actions.ReadSecretAction, secretID).Encode()), form, "POST", "/interactive")
 		})
 		AfterEach(func() {
+			httpmock.DeactivateAndReset()
 			mr.Close()
 		})
 
@@ -65,12 +60,12 @@ var _ = Describe("/interactive", func() {
 			BeforeEach(func() {
 				Expect(store.SaveSecret(ctx, &secretmessage.Secret{ID: secretIDHashed, Value: encryptedPayload, ExpiresAt: time.Now().Add(time.Hour)})).To(Succeed())
 			})
-			It("should return decrypted secret", func() {
-				var msg slack.Message
-				b, _ := io.ReadAll(serverResponse.Body)
-				json.Unmarshal(b, &msg)
+			It("should post the decrypted secret, then delete the envelope", func() {
 				Expect(serverResponse.Code).To(Equal(http.StatusOK))
-				Expect(messageText(msg)).To(ContainSubstring(`the password is baseball123`))
+				got := replies.all()
+				Expect(got).To(HaveLen(2))
+				Expect(asJSON(got[0])).To(ContainSubstring(`the password is baseball123`))
+				Expect(got[1]["delete_original"]).To(Equal(true))
 			})
 			It("should delete secret from the store", func() {
 				Expect(mr.Exists("psst:secret:" + secretIDHashed)).To(BeFalse())
@@ -89,22 +84,18 @@ var _ = Describe("/interactive", func() {
 				Expect(store.SaveSecret(ctx, &secretmessage.Secret{ID: secretIDHashed, Value: encryptedPayload, ExpiresAt: time.Now().Add(time.Hour)})).To(Succeed())
 			})
 			It("should include shutdown notice in footer", func() {
-				var msg slack.Message
-				b, _ := io.ReadAll(serverResponse.Body)
-				json.Unmarshal(b, &msg)
 				Expect(serverResponse.Code).To(Equal(http.StatusOK))
-				Expect(messageText(msg)).To(ContainSubstring(secretmessage.DefaultShutdownNoticeMessage))
+				Expect(asJSON(replies.all()[0])).To(ContainSubstring(secretmessage.DefaultShutdownNoticeMessage))
 			})
 		})
 
 		Context("on secret not found in store", func() {
-			It("should return error message", func() {
-				var msg slack.Message
-				b, _ := io.ReadAll(serverResponse.Body)
-				json.Unmarshal(b, &msg)
+			It("should post the not-found notice and delete the envelope", func() {
 				Expect(serverResponse.Code).To(Equal(http.StatusOK))
-				Expect(messageText(msg)).To(ContainSubstring(`This secret has already been read or has expired.`))
-				Expect(msg.DeleteOriginal).To(BeTrue())
+				got := replies.all()
+				Expect(got).To(HaveLen(2))
+				Expect(asJSON(got[0])).To(ContainSubstring(`This secret has already been read or has expired.`))
+				Expect(got[1]["delete_original"]).To(Equal(true))
 			})
 		})
 		Context("on secret expired", func() {
@@ -112,13 +103,19 @@ var _ = Describe("/interactive", func() {
 				Expect(store.SaveSecret(ctx, &secretmessage.Secret{ID: secretIDHashed, Value: encryptedPayload, ExpiresAt: time.Now().Add(time.Hour)})).To(Succeed())
 				mr.FastForward(time.Hour + time.Second)
 			})
-			It("should return the not-found message", func() {
-				var msg slack.Message
-				b, _ := io.ReadAll(serverResponse.Body)
-				json.Unmarshal(b, &msg)
+			It("should post the not-found notice", func() {
 				Expect(serverResponse.Code).To(Equal(http.StatusOK))
-				Expect(messageText(msg)).To(ContainSubstring(`This secret has already been read or has expired.`))
-				Expect(msg.DeleteOriginal).To(BeTrue())
+				Expect(asJSON(replies.all()[0])).To(ContainSubstring(`This secret has already been read or has expired.`))
+			})
+		})
+		Context("on a secret stored before v2", func() {
+			BeforeEach(func() {
+				Expect(store.SaveSecret(ctx, &secretmessage.Secret{ID: secretIDHashed, Value: legacyPayload, ExpiresAt: time.Now().Add(time.Hour)})).To(Succeed())
+			})
+			It("should post a decrypt error and keep the envelope", func() {
+				got := replies.all()
+				Expect(got).To(HaveLen(1))
+				Expect(asJSON(got[0])).To(ContainSubstring(`Couldn't decrypt the secret.`))
 			})
 		})
 		Context("on store error", func() {
@@ -126,55 +123,23 @@ var _ = Describe("/interactive", func() {
 				// force an error by stopping Redis
 				mr.Close()
 			})
-			It("should return error message", func() {
-				var msg slack.Message
-				b, _ := io.ReadAll(serverResponse.Body)
-				json.Unmarshal(b, &msg)
+			It("should post an error and keep the envelope", func() {
 				Expect(serverResponse.Code).To(Equal(http.StatusOK))
-				Expect(messageText(msg)).To(ContainSubstring(`Couldn't retrieve the secret`))
-				Expect(msg.DeleteOriginal).To(BeFalse())
+				got := replies.all()
+				Expect(got).To(HaveLen(1))
+				Expect(asJSON(got[0])).To(ContainSubstring(`Couldn't retrieve the secret`))
 			})
 		})
 	})
 
-	Describe("Delete Secret", func() {
-		interactionPayload := slack.InteractionCallback{
-			CallbackID: fmt.Sprintf("%s:%v", actions.DeleteMessage, secretID),
-		}
-		interactionBytes, err := json.Marshal(interactionPayload)
-		if err != nil {
-			log.Fatal(err)
-		}
-		requestBody := url.Values{
-			"payload": []string{string(interactionBytes)},
-		}
-
-		BeforeEach(func() {
-			// Configuration
+	Describe("Old-style buttons", func() {
+		It("are no longer handled", func() {
 			mr, store = newTestStore()
-			ctl = secretmessage.NewController(
-				secretmessage.Config{SkipSignatureValidation: true},
-				store,
-				nil,
-			)
-		})
-		JustBeforeEach(func() {
-			// creation of objects
-			router = ctl.ConfigureRoutes()
-			serverResponse = doHttpRequest(router, strings.NewReader(requestBody.Encode()), map[string]string{"Content-Type": "application/x-www-form-urlencoded"}, "POST", "/interactive")
-		})
-		AfterEach(func() {
-			mr.Close()
-		})
-
-		Context("on happy path", func() {
-			It("should return deleteOriginal", func() {
-				var msg slack.Message
-				b, _ := io.ReadAll(serverResponse.Body)
-				json.Unmarshal(b, &msg)
-				Expect(serverResponse.Code).To(Equal(http.StatusOK))
-				Expect(msg.DeleteOriginal).To(BeTrue())
-			})
+			defer mr.Close()
+			b, _ := json.Marshal(slack.InteractionCallback{Type: slack.InteractionTypeInteractionMessage, CallbackID: "send_secret:" + secretID})
+			w := doHttpRequest(secretmessage.NewController(secretmessage.Config{SkipSignatureValidation: true}, store, nil).ConfigureRoutes(),
+				strings.NewReader(url.Values{"payload": {string(b)}}.Encode()), form, "POST", "/interactive")
+			Expect(w.Code).To(Equal(http.StatusInternalServerError))
 		})
 	})
 

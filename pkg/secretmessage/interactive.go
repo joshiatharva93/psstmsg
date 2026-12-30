@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -34,19 +33,6 @@ func readSecret(ctl *PublicController, ctx context.Context, secretID string) sla
 		return secretslack.ErrorMessage(":x: Sorry, an error occurred", "Couldn't decrypt the secret.", false)
 	}
 	return revealedMessage(plaintext, ctl.GetShutdownNotice())
-}
-
-// CallbackReadSecret handles the Read button on envelopes posted in the legacy
-// attachment format (before Block Kit): the secret ID is in the callback ID, and the
-// reply goes in the HTTP response.
-func CallbackReadSecret(ctl *PublicController, c *gin.Context, i slack.InteractionCallback) {
-	secretID := strings.TrimPrefix(i.CallbackID, actions.ReadMessage+":")
-	c.JSON(http.StatusOK, readSecret(ctl, c.Request.Context(), secretID))
-}
-
-// CallbackDeleteSecret handles the legacy Delete button on a revealed secret.
-func CallbackDeleteSecret(ctl *PublicController, c *gin.Context, i slack.InteractionCallback) {
-	c.JSON(http.StatusOK, slack.Message{Msg: slack.Msg{DeleteOriginal: true}})
 }
 
 // HandleBlockActions handles Block Kit buttons. Slack ignores a message in the HTTP

@@ -4,7 +4,6 @@ import (
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/hkdf"
-	"crypto/md5"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
@@ -15,13 +14,9 @@ import (
 	"unicode/utf8"
 )
 
-// Stored Slack secrets are hex(nonce || AES-GCM ciphertext). The key comes from the
-// random secret ID, which lives only in the Slack button and is never stored.
-//
-//   - v2 (current): "v2:" prefix, AES-256-GCM, key = HKDF-SHA256(secret ID).
-//   - legacy (no prefix): AES-128-GCM with key = MD5(secret ID), inherited from
-//     secretmessage-go. Still decrypted so secrets sent before the switch open; they
-//     expire within 30 days, after which the legacy path can be removed.
+// Stored Slack secrets are "v2:" + hex(nonce || AES-256-GCM ciphertext), with the key
+// HKDF-SHA256(secret ID). The random secret ID lives only in the Slack button and is
+// never stored.
 const secretV2Prefix = "v2:"
 
 var errDecrypt = errors.New("decryption failed")
@@ -35,12 +30,6 @@ func hash(s string) string {
 // SHA-256(secret ID); HKDF with its own label keeps the encryption key independent of it.
 func deriveKeyV2(secretID string) ([]byte, error) {
 	return hkdf.Key(sha256.New, []byte(secretID), nil, "psst slack secret v2 encrypt", 32)
-}
-
-// deriveCryptoKeyLegacy is the MD5-based key of secrets stored before v2.
-func deriveCryptoKeyLegacy(secretID string) []byte {
-	sum := md5.Sum([]byte(secretID))
-	return sum[:]
 }
 
 func newGCM(key []byte) (cipher.AEAD, error) {
@@ -58,17 +47,15 @@ func decrypt(input string, secretID string) (string, error) {
 	if secretID == "" {
 		return "", fmt.Errorf("cannot decrypt with empty passphrase")
 	}
-	var key []byte
-	if rest, ok := strings.CutPrefix(input, secretV2Prefix); ok {
-		k, err := deriveKeyV2(secretID)
-		if err != nil {
-			return "", err
-		}
-		key, input = k, rest
-	} else {
-		key = deriveCryptoKeyLegacy(secretID)
+	rest, ok := strings.CutPrefix(input, secretV2Prefix)
+	if !ok {
+		return "", errDecrypt
 	}
-	data, err := hex.DecodeString(input)
+	key, err := deriveKeyV2(secretID)
+	if err != nil {
+		return "", err
+	}
+	data, err := hex.DecodeString(rest)
 	if err != nil {
 		return "", err
 	}
