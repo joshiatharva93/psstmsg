@@ -320,3 +320,11 @@ html { scroll-behavior: smooth; }
 .hero .demo-video { max-width: 760px; margin: 44px auto 0; }
 .button.with-icon { display: inline-flex; align-items: center; gap: 10px; }
 .button.with-icon svg { width: 18px; height: 18px; flex: none; fill: currentColor; }
+
+/* Slack page: hero buttons, demo video under the hero, switching box */
+.hero-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 30px; }
+.home-hero .hero-actions + .fine { margin-top: 14px; }
+.slack-stage .demo-video { max-width: 900px; margin: 8px auto 0; }
+.slack-hero h1 { max-width: 20ch; }
+.home-hero .hl { white-space: nowrap; }
+.tile.switch p, .tile.switch li { font-size: 16px; }
