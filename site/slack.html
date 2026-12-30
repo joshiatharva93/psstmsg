@@ -14,7 +14,90 @@
   <meta property="og:title" content="Psst for Slack: self-destructing secret messages">
   <meta property="og:description" content="Share passwords, API keys and other sensitive text in Slack without leaving it in channel history. Type /psst, and the message is deleted after it is read once.">
   <meta property="og:url" content="https://psstmsg.com/slack">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image" content="https://psstmsg.com/og-slack.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Psst for Slack: secrets that disappear after one read">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://psstmsg.com/og-slack.png">
+  <script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "@id": "https://psstmsg.com/#org",
+   "name": "Psst",
+   "url": "https://psstmsg.com/",
+   "logo": "https://psstmsg.com/icon-512.png",
+   "email": "support@psstmsg.com",
+   "sameAs": [
+    "https://github.com/joshiatharva93/psstmsg"
+   ]
+  },
+  {
+   "@type": "WebSite",
+   "@id": "https://psstmsg.com/#website",
+   "name": "Psst",
+   "url": "https://psstmsg.com/",
+   "publisher": {
+    "@id": "https://psstmsg.com/#org"
+   }
+  },
+  {
+   "@type": "SoftwareApplication",
+   "@id": "https://psstmsg.com/slack#app",
+   "name": "Psst for Slack",
+   "url": "https://psstmsg.com/slack",
+   "description": "Share passwords, API keys and other sensitive text in Slack without leaving it in channel history. Type /psst, and the message is deleted after it is read once.",
+   "applicationCategory": "BusinessApplication",
+   "operatingSystem": "Slack",
+   "installUrl": "https://app.psstmsg.com/auth/slack",
+   "publisher": {
+    "@id": "https://psstmsg.com/#org"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://psstmsg.com/slack#faq",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Who can read my secret?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Whoever clicks Read message first. Anyone in the conversation can see the envelope, so send it where only the intended person can see it, like a DM."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Can Psst read my messages?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "We store only the encrypted text. The key is in the Slack button, so the stored data alone can't be decrypted. To show the message to the reader, our server briefly decrypts it while handling the click and keeps no copy."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does Slack see the message?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "The reader's private view is delivered through Slack, so Slack's systems carry it the way they carry any message. What Psst prevents is the secret sitting in channel history, search and exports."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "How long do secrets last?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Until they are read, or until they expire: 7 days by default, at most 30. Pick a date with the /psst form."
+     }
+    }
+   ]
+  }
+ ]
+}
+  </script>
 </head>
 <body>
   <div class="wrap">

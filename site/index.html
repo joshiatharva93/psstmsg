@@ -11,11 +11,94 @@
   <meta property="og:title" content="Psst: send notes that self-destruct after one read">
   <meta property="og:description" content="Share passwords and private notes with a link that works once. Encrypted in your browser, so we can&#39;t read it.">
   <meta property="og:url" content="https://psstmsg.com/">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image" content="https://psstmsg.com/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Psst: send a note that self-destructs after one read">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://psstmsg.com/og.png">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <meta name="theme-color" content="#0c0e12">
   <link rel="stylesheet" href="/styles.css">
   <meta name="psst-api" content="https://app.psstmsg.com">
+  <script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "@id": "https://psstmsg.com/#org",
+   "name": "Psst",
+   "url": "https://psstmsg.com/",
+   "logo": "https://psstmsg.com/icon-512.png",
+   "email": "support@psstmsg.com",
+   "sameAs": [
+    "https://github.com/joshiatharva93/psstmsg"
+   ]
+  },
+  {
+   "@type": "WebSite",
+   "@id": "https://psstmsg.com/#website",
+   "name": "Psst",
+   "url": "https://psstmsg.com/",
+   "publisher": {
+    "@id": "https://psstmsg.com/#org"
+   }
+  },
+  {
+   "@type": "WebApplication",
+   "@id": "https://psstmsg.com/#app",
+   "name": "Psst",
+   "url": "https://psstmsg.com/",
+   "description": "Send a note that self-destructs after one read. Notes are encrypted in your browser with AES-256-GCM; the key stays in the link, so Psst can't read them.",
+   "applicationCategory": "SecurityApplication",
+   "operatingSystem": "Any",
+   "browserRequirements": "Requires JavaScript and the Web Crypto API",
+   "publisher": {
+    "@id": "https://psstmsg.com/#org"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://psstmsg.com/#faq",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Can Psst read my notes?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. Your note is encrypted in your browser, and the key never reaches us. We only ever store scrambled text that we can't decrypt."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "What if someone else gets the link?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Whoever opens it first reads it, and then it's gone. If your recipient finds the note already opened, someone else got there first. Add a password for extra safety, and send it a different way."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "What happens if the password is wrong?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "The note stays put and the reader can try again. After 5 wrong attempts it's deleted."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "How long do notes last?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Until they're opened, or until they expire: 1 hour, 1 day or 7 days, your choice."
+     }
+    }
+   ]
+  }
+ ]
+}
+  </script>
 </head>
 <body class="home">
   <div class="wrap">
