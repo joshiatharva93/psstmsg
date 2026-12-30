@@ -97,21 +97,55 @@ func (srv *SlackService) NewSlackInfoResponse(title string, text string, deleteO
 	return srv.newEphemeralResponse(title, text, deleteOriginal, callbackID, ColorInfo)
 }
 
-func (srv *SlackService) newEphemeralResponse(title string, text string, deleteOriginal bool, callbackID string, color string) ([]byte, int) {
-	responseCode := http.StatusOK
-	response := slack.Message{
+// NoticeMessage is a short ephemeral message (an error or an outcome) with a colored
+// bar: Block Kit inside one attachment. deleteOriginal also removes the message whose
+// button was clicked.
+func NoticeMessage(title, text string, deleteOriginal bool, color string) slack.Message {
+	body := slack.NewTextBlockObject(slack.MarkdownType, "*"+title+"*\n"+text, false, false)
+	return slack.Message{
 		Msg: slack.Msg{
 			DeleteOriginal: deleteOriginal,
 			ResponseType:   slack.ResponseTypeEphemeral,
 			Attachments: []slack.Attachment{{
-				Title:      title,
-				Fallback:   title,
-				Text:       text,
-				CallbackID: callbackID,
-				Color:      color,
+				Fallback: title,
+				Color:    color,
+				Blocks:   slack.Blocks{BlockSet: []slack.Block{slack.NewSectionBlock(body, nil, nil)}},
 			}},
 		},
 	}
+}
+
+// ErrorMessage and InfoMessage are NoticeMessage in the error and neutral colors.
+func ErrorMessage(title, text string, deleteOriginal bool) slack.Message {
+	return NoticeMessage(title, text, deleteOriginal, ColorError)
+}
+
+func InfoMessage(title, text string, deleteOriginal bool) slack.Message {
+	return NoticeMessage(title, text, deleteOriginal, ColorInfo)
+}
+
+// DeliverViaResponseURL sends msg the way Block Kit interactions need: to the
+// response_url, not in the HTTP reply. A message that also deletes the original goes
+// out as two posts, the new ephemeral message first and then the deletion, so the
+// reader sees the new message before the one they clicked disappears.
+func (srv *SlackService) DeliverViaResponseURL(ctx context.Context, responseURL string, msg slack.Message) error {
+	deleteOriginal := msg.DeleteOriginal
+	msg.DeleteOriginal = false
+	msg.ReplaceOriginal = false
+	if len(msg.Attachments) > 0 || len(msg.Blocks.BlockSet) > 0 || msg.Text != "" {
+		if err := srv.SendResponseUrlMessage(ctx, responseURL, msg); err != nil {
+			return err
+		}
+	}
+	if deleteOriginal {
+		return srv.SendResponseUrlMessage(ctx, responseURL, slack.Message{Msg: slack.Msg{DeleteOriginal: true}})
+	}
+	return nil
+}
+
+func (srv *SlackService) newEphemeralResponse(title string, text string, deleteOriginal bool, callbackID string, color string) ([]byte, int) {
+	responseCode := http.StatusOK
+	response := NoticeMessage(title, text, deleteOriginal, color)
 	responseBytes, err := json.Marshal(response)
 	if err != nil {
 		srv.logger.Error("error marshalling json for slack error response", zap.Error(err), zap.String("callbackID", callbackID))

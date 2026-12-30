@@ -18,7 +18,8 @@ func (ctl *PublicController) HandleInteractive(c *gin.Context) {
 	payload := c.PostForm("payload")
 	err = json.Unmarshal([]byte(payload), &i)
 	if err != nil {
-		ctl.logger.Error("error parsing interaction payload", zap.Error(err), zap.String("payload", payload))
+		// Never log the payload: a button click carries the secret's decryption key.
+		ctl.logger.Error("error parsing interaction payload", zap.Error(err))
 		c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"status": "Error with the stuffs"})
 
 		return
@@ -27,6 +28,8 @@ func (ctl *PublicController) HandleInteractive(c *gin.Context) {
 	switch i.Type {
 	case slack.InteractionTypeViewSubmission:
 		CallbackViewSubmission(ctl, c, i)
+	case slack.InteractionTypeBlockActions:
+		HandleBlockActions(ctl, c, i)
 	default:
 		callbackType := strings.Split(i.CallbackID, ":")[0]
 		switch callbackType {

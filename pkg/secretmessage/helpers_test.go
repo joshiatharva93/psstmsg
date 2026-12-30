@@ -1,15 +1,16 @@
 package secretmessage_test
 
 import (
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
-
 	"strings"
 
 	"github.com/alicebob/miniredis/v2"
 	"github.com/joshiatharva93/psstmsg/pkg/secretmessage"
 	"github.com/redis/go-redis/v9"
+	"github.com/slack-go/slack"
 )
 
 func doHttpRequest(r http.Handler, body io.Reader, headers map[string]string, method, path string) *httptest.ResponseRecorder {
@@ -58,4 +59,11 @@ func secretKeys(mr *miniredis.Miniredis) []string {
 		}
 	}
 	return out
+}
+
+// messageText returns everything a Slack message shows (attachments and blocks) as
+// JSON, for substring checks that don't depend on the exact block layout.
+func messageText(msg slack.Message) string {
+	b, _ := json.Marshal(msg)
+	return string(b)
 }

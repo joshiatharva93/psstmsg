@@ -10,8 +10,6 @@ import (
 	"crypto/rand"
 
 	"github.com/gin-gonic/gin"
-	"github.com/joshiatharva93/psstmsg/pkg/secretmessage/actions"
-	"github.com/joshiatharva93/psstmsg/pkg/secretslack"
 	"github.com/slack-go/slack"
 	"go.uber.org/zap"
 )
@@ -36,29 +34,7 @@ func PrepareAndSendSecretEnvelope(ctl *PublicController, c *gin.Context, teamID 
 	}
 	ctl.count(EventSecretSent, teamID)
 
-	footerMsg := fmt.Sprintf("One read only · Expires <!date^%d^{date_pretty}|%s> · <%s/slack|Psst>", sec.ExpiresAt.Unix(), sec.ExpiresAt.Format("2006-01-02 15:04 MST"), ctl.config.SiteURL)
-	if notice := ctl.GetShutdownNotice(); notice != "" {
-		footerMsg = fmt.Sprintf("%s\n%s", footerMsg, notice)
-	}
-
-	secretResponse := slack.Message{
-		Msg: slack.Msg{
-			ResponseType: slack.ResponseTypeInChannel,
-			Attachments: []slack.Attachment{{
-				Title:      fmt.Sprintf("%v sent a secret message", UserName),
-				Fallback:   fmt.Sprintf("%v sent a secret message", UserName),
-				CallbackID: fmt.Sprintf("%s:%v", actions.ReadMessage, secretID),
-				Color:      secretslack.ColorBrand,
-				Footer:     footerMsg,
-				Actions: []slack.AttachmentAction{{
-					Name:  "readMessage",
-					Text:  ":envelope: Read message",
-					Type:  "button",
-					Value: "readMessage",
-				}},
-			}},
-		},
-	}
+	secretResponse := envelopeMessage(UserName, secretID, sec.ExpiresAt, ctl.config.SiteURL, ctl.GetShutdownNotice())
 
 	sendMessageErr := ctl.slackService.SendResponseUrlMessage(hc, ResponseUrl, secretResponse)
 	if sendMessageErr != nil {
