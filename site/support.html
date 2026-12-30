@@ -14,7 +14,69 @@
   <meta property="og:title" content="Support · Psst">
   <meta property="og:description" content="Get help with Psst, the self-destructing secret message app for Slack.">
   <meta property="og:url" content="https://psstmsg.com/support">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image" content="https://psstmsg.com/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Psst: send a note that self-destructs after one read">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://psstmsg.com/og.png">
+  <script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "@id": "https://psstmsg.com/#org",
+   "name": "Psst",
+   "url": "https://psstmsg.com/",
+   "logo": "https://psstmsg.com/icon-512.png",
+   "email": "support@psstmsg.com",
+   "sameAs": [
+    "https://github.com/joshiatharva93/psstmsg"
+   ]
+  },
+  {
+   "@type": "WebSite",
+   "@id": "https://psstmsg.com/#website",
+   "name": "Psst",
+   "url": "https://psstmsg.com/",
+   "publisher": {
+    "@id": "https://psstmsg.com/#org"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://psstmsg.com/support#faq",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "\"This secret has already been read or has expired\"",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Someone has already opened it, or it passed its expiry date. Ask the sender to send a new one."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Psst asks me to reinstall",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Your workspace's installation is missing or was revoked. Install Psst again. It only takes a moment."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "/psst isn't recognized",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Psst isn't installed in this workspace yet. A workspace admin may need to approve the install."
+     }
+    }
+   ]
+  }
+ ]
+}
+  </script>
 </head>
 <body>
   <div class="wrap">
@@ -46,7 +108,7 @@
       </ul>
 
       <h2>Troubleshooting</h2>
-      <details><summary>"This Secret has already been retrieved or has expired"</summary><p>Someone has already opened it, or it passed its expiry date. Ask the sender to send a new one.</p></details>
+      <details><summary>"This secret has already been read or has expired"</summary><p>Someone has already opened it, or it passed its expiry date. Ask the sender to send a new one.</p></details>
       <details><summary>Psst asks me to reinstall</summary><p>Your workspace's installation is missing or was revoked. <a href="https://app.psstmsg.com/auth/slack">Install Psst again</a>. It only takes a moment.</p></details>
       <details><summary>/psst isn't recognized</summary><p>Psst isn't installed in this workspace yet. A workspace admin may need to approve the install.</p></details>
 

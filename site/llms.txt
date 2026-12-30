@@ -1,0 +1,29 @@
+# Psst
+
+> Psst sends notes that self-destruct after one read. Web notes are encrypted in the browser, so the Psst server can't read them. The Psst Slack app (/psst) posts a sealed envelope that the first person to click can read once, privately.
+
+Psst is open source (AGPL-3.0): https://github.com/joshiatharva93/psstmsg
+
+## Web notes (psstmsg.com)
+
+- Write a note at https://psstmsg.com/ and get a link of the form https://psstmsg.com/note#<key>.
+- The note is encrypted with AES-256-GCM in the browser. The key is the part of the link after "#", which browsers never send to any server, so Psst stores only ciphertext it cannot decrypt.
+- The first person to open the link and click Reveal reads the note; it is deleted in the same step, so it can't be read twice. Link previews in chat apps can't open it.
+- Unopened notes expire after 1 hour, 1 day or 7 days. An optional password can be added; after 5 wrong attempts the note is deleted.
+- No sign-up, no ads and no third-party scripts.
+
+## Slack app (Psst for Slack)
+
+- Install: https://psstmsg.com/slack
+- Type `/psst your message` (or just `/psst` for a form with an expiry date). The channel sees an envelope; the first person to click "Read message" sees the text in a private message, and the secret is deleted.
+- Secrets are stored encrypted, and the key lives only in the Slack button. Psst's server decrypts a secret briefly while handling the click that reveals it.
+- Unread secrets expire after 7 days by default, at most 30.
+- Replacement for the Secret Message Slack app, which shuts down after 2026-12-31: https://psstmsg.com/secret-message-alternative
+
+## Pages
+
+- [Home: write a note](https://psstmsg.com/)
+- [Psst for Slack](https://psstmsg.com/slack)
+- [Switching from Secret Message](https://psstmsg.com/secret-message-alternative)
+- [Support](https://psstmsg.com/support)
+- [Privacy policy](https://psstmsg.com/privacy)
