@@ -99,19 +99,24 @@
 }
   </script>
 </head>
-<body>
+<body class="home">
   <div class="wrap">
     <header class="site">
       <a class="logo" href="/"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#c5f04a"/><path d="M152 120 H360 A40 40 0 0 1 400 160 V304 A40 40 0 0 1 360 344 H222 L158 404 L166 344 H152 A40 40 0 0 1 112 304 V160 A40 40 0 0 1 152 120 Z" fill="#0c0e12"/><circle cx="256" cy="206" r="36" fill="#c5f04a"/><path d="M238 226 L222 296 H290 L274 226 Z" fill="#c5f04a"/></svg>Psst</a>
       <nav><a href="/">Notes</a><a href="/slack" aria-current="page">Slack</a></nav>
     </header>
     <main>
-      <div class="hero">
-        <h1>Secrets in Slack that<br>disappear after one read.</h1>
-        <p class="lede">Type <code>/psst</code> and your message. Your teammate opens it once, privately, and then it is gone for good. Nothing sensitive is left in channel history.</p>
-        <a class="cta" href="https://app.psstmsg.com/auth/slack"><img alt="Add to Slack" height="40" width="139" src="https://platform.slack-edge.com/img/add_to_slack.png" srcset="https://platform.slack-edge.com/img/add_to_slack.png 1x, https://platform.slack-edge.com/img/add_to_slack@2x.png 2x"></a>
-        <p class="fine">Installs in about 10 seconds. Not on Slack? <a href="/">Send a note by link</a>.</p>
-
+      <div class="split-hero">
+        <div class="split-copy">
+          <p class="eyebrow"><span class="dot" aria-hidden="true"></span>Psst for Slack &middot; Open source</p>
+          <h1>Secrets in Slack that disappear after <span class="hl">one read</span>.</h1>
+          <p class="lede">Type <code>/psst</code> and your message. Your teammate opens it once, privately, and then it's gone for good. Nothing sensitive is left in channel history.</p>
+          <div class="hero-actions">
+            <a class="button with-icon" href="https://app.psstmsg.com/auth/slack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zM18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zM17.688 8.834a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zM15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zM15.165 17.688a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/></svg>Add to Slack</a>
+            <a class="button secondary" href="/">Not on Slack? Send a link</a>
+          </div>
+          <p class="fine">Installs in about 10 seconds. Works in any channel or DM.</p>
+        </div>
         <figure class="demo-video">
             <video muted loop playsinline preload="none" poster="/media/slack-demo.jpg" width="960" height="448" aria-label="Screen recording: someone types /psst with a password in Slack, the channel gets a sealed envelope, a click on Read message shows the secret privately, and Delete message removes it.">
               <source src="/media/slack-demo.webm" type="video/webm">
@@ -119,44 +124,107 @@
             </video>
           </figure>
       </div>
-
+      <ul class="trust" aria-label="Why secrets sent with Psst stay private">
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a17 17 0 0 1-2.6 3.2M6.6 6.6C4.3 8.1 3 12 3 12s4 6 9 6a8.6 8.6 0 0 0 4.4-1.2"/></svg><span><b>Never posted</b> to the channel</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c2 3 5 4.5 5 9a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.5 1.5 1.5 2.5 3 2.5-1-2-.5-5 0-7z"/></svg><span><b>Read once</b>, then deleted</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span><b>AES-256-GCM</b>, key kept in the button</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg><span><a href="https://github.com/joshiatharva93/psstmsg"><b>Open source</b></a> (AGPL-3.0)</span></li>
+      </ul>
       <section id="how">
-        <h2>How it works</h2>
-        <div class="grid">
-          <div class="card"><h3>1. Send</h3><p>Type <code>/psst</code> followed by your message in any channel or DM. Or type just <code>/psst</code> to open a form and pick an expiry date.</p></div>
-          <div class="card"><h3>2. Read once</h3><p>The channel sees a sealed envelope. The first person to click <b>Read message</b> sees the text in a private message only they can see.</p></div>
-          <div class="card"><h3>3. Gone</h3><p>The secret is deleted the moment it is read. Unopened secrets expire on their own after 7 days by default, or up to 30.</p></div>
-        </div>
+        <p class="kicker">How it works</p>
+        <h2>The life of a secret, in three messages.</h2>
+        <ol class="lifecycle">
+          <li>
+            <div class="lc-step"><span class="num">1</span><div><h3>You send it</h3><p>Type <code>/psst</code> and your message in any channel or DM, or just <code>/psst</code> to pick an expiry date. The channel only sees a sealed envelope.</p></div></div>
+            <div class="sm">
+              <span class="sm-avatar"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#c5f04a"/><path d="M152 120 H360 A40 40 0 0 1 400 160 V304 A40 40 0 0 1 360 344 H222 L158 404 L166 344 H152 A40 40 0 0 1 112 304 V160 A40 40 0 0 1 152 120 Z" fill="#0c0e12"/><circle cx="256" cy="206" r="36" fill="#c5f04a"/><path d="M238 226 L222 296 H290 L274 226 Z" fill="#c5f04a"/></svg></span>
+              <div class="sm-main">
+                <p class="sm-meta"><b>Psst</b><span class="sm-app">APP</span><span class="sm-time">2:14 PM</span></p>
+                <div class="sm-att sm-lime"><p class="sm-title">John Doe sent a secret message</p><span class="sm-btn">&#9993;&#65039; Read message</span><p class="sm-ctx">One read only &middot; Expires in 7 days &middot; Psst</p></div>
+              </div>
+            </div>
+          </li>
+          <li>
+            <div class="lc-step"><span class="num">2</span><div><h3>They read it, privately</h3><p>The first person to click <b>Read message</b> sees the secret in a message only they can see. The envelope is removed from the channel.</p></div></div>
+            <div class="sm">
+              <span class="sm-avatar"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#c5f04a"/><path d="M152 120 H360 A40 40 0 0 1 400 160 V304 A40 40 0 0 1 360 344 H222 L158 404 L166 344 H152 A40 40 0 0 1 112 304 V160 A40 40 0 0 1 152 120 Z" fill="#0c0e12"/><circle cx="256" cy="206" r="36" fill="#c5f04a"/><path d="M238 226 L222 296 H290 L274 226 Z" fill="#c5f04a"/></svg></span>
+              <div class="sm-main">
+                <p class="sm-meta"><b>Psst</b><span class="sm-app">APP</span><span class="sm-time">2:14 PM</span><span class="sm-only">Only visible to you</span></p>
+                <div class="sm-att sm-emerald"><p class="sm-title">Secret message</p><p class="sm-secret">the staging db password is hunter2</p><p class="sm-ctx">Only you can see this. It disappears when Slack reloads, or delete it now.</p><span class="sm-btn sm-danger">&#10060; Delete message</span></div>
+              </div>
+            </div>
+          </li>
+          <li>
+            <div class="lc-step"><span class="num">3</span><div><h3>Then it's gone</h3><p>The secret is deleted from our servers the moment it's read. Anyone who clicks a stale copy gets this instead. Unread secrets expire after 7 days, or any date up to 30.</p></div></div>
+            <div class="sm">
+              <span class="sm-avatar"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#c5f04a"/><path d="M152 120 H360 A40 40 0 0 1 400 160 V304 A40 40 0 0 1 360 344 H222 L158 404 L166 344 H152 A40 40 0 0 1 112 304 V160 A40 40 0 0 1 152 120 Z" fill="#0c0e12"/><circle cx="256" cy="206" r="36" fill="#c5f04a"/><path d="M238 226 L222 296 H290 L274 226 Z" fill="#c5f04a"/></svg></span>
+              <div class="sm-main">
+                <p class="sm-meta"><b>Psst</b><span class="sm-app">APP</span><span class="sm-time">2:14 PM</span><span class="sm-only">Only visible to you</span></p>
+                <div class="sm-att sm-grey"><p class="sm-title">&#10067; Secret not found</p><p class="sm-ctx">This secret has already been read or has expired.</p></div>
+              </div>
+            </div>
+          </li>
+        </ol>
       </section>
-
       <section>
-        <h2>Built to forget</h2>
-        <div class="grid">
-          <div class="card"><h3>Encrypted with a key we never keep</h3><p>Each message is encrypted with AES-GCM. The key lives only in the Slack button, never on our servers, so our stored data can't be decrypted on its own.</p></div>
-          <div class="card"><h3>Truly read-once</h3><p>Reading and deleting happen in a single step, so even if two people click at the same moment, only one of them sees the message.</p></div>
-          <div class="card"><h3>Out of your history</h3><p>The message isn't posted to the channel, so it doesn't show up in Slack search, exports, or scrollback. The envelope is all that remains.</p></div>
+        <p class="kicker">Why not just paste it?</p>
+        <h2>Pasted secrets stay forever. Psst secrets don't.</h2>
+        <div class="compare-wrap">
+          <table class="compare">
+            <thead><tr><th scope="col"><span class="sr-only">Question</span></th><th scope="col">Pasted in a channel</th><th scope="col" class="c-psst">Sent with <code>/psst</code></th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Who can read it</th><td class="bad">Everyone in the channel, including people who join later</td><td class="good">Only the first person who opens it</td></tr>
+              <tr><th scope="row">Shows up in Slack search</th><td class="bad">Yes</td><td class="good">No</td></tr>
+              <tr><th scope="row">Included in exports</th><td class="bad">Yes</td><td class="good">No</td></tr>
+              <tr><th scope="row">Stays in scrollback</th><td class="bad">Until someone remembers to delete it</td><td class="good">Never posted</td></tr>
+              <tr><th scope="row">How long it lasts</th><td class="bad">Forever</td><td class="good">Until it&rsquo;s read, or 7 days by default</td></tr>
+            </tbody>
+          </table>
         </div>
       </section>
-
+      <section class="admin-band">
+        <div class="admin-copy">
+          <p class="kicker">For workspace admins</p>
+          <h2>Easy to approve.</h2>
+          <ul class="checks">
+            <li><b>Two permissions, nothing more.</b> Psst can post its own messages and add the <code>/psst</code> command. It can't read your channels, DMs or files.</li>
+            <li><b>Almost nothing stored.</b> Unread secrets, encrypted, until they're read or expire, plus your workspace's install token, also encrypted.</li>
+            <li><b>Open source.</b> Every line that handles your secrets is <a href="https://github.com/joshiatharva93/psstmsg">on GitHub</a> for your security team to review.</li>
+          </ul>
+        </div>
+        <div class="scope-card" aria-label="Permissions Psst asks for">
+          <div class="sc-head"><span class="sm-avatar"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#c5f04a"/><path d="M152 120 H360 A40 40 0 0 1 400 160 V304 A40 40 0 0 1 360 344 H222 L158 404 L166 344 H152 A40 40 0 0 1 112 304 V160 A40 40 0 0 1 152 120 Z" fill="#0c0e12"/><circle cx="256" cy="206" r="36" fill="#c5f04a"/><path d="M238 226 L222 296 H290 L274 226 Z" fill="#c5f04a"/></svg></span><p><b>Psst</b> is requesting permission to access your workspace</p></div>
+          <p class="sc-label">What Psst will be able to do</p>
+          <ul class="sc-list">
+            <li><b>Send messages as Psst</b><code>chat:write</code></li>
+            <li><b>Add the <code>/psst</code> command</b><code>commands</code></li>
+          </ul>
+          <p class="sc-none">No access to read messages, channels, users or files.</p>
+        </div>
+      </section>
       <section id="secretmessage">
+        <p class="kicker">Switching</p>
         <h2>Moving from Secret Message?</h2>
-        <div class="callout">
+        <div class="tile switch">
           <p class="mt0">The hosted Secret Message app (secretmessage.xyz) shuts down after December 31, 2026. Psst works the same way. The only difference is the command: <code>/psst</code> instead of <code>/secret</code>.</p>
           <ol class="steps">
-            <li>Click <b>Add to Slack</b> below and approve.</li>
+            <li>Click <b>Add to Slack</b> and approve.</li>
             <li>Use <code>/psst your message</code> wherever you used <code>/secret</code>.</li>
           </ol>
           <p class="mb0">Secrets sent with Secret Message can't be moved over. Open any unread ones before it shuts down. <a href="/secret-message-alternative">More on switching</a>.</p>
         </div>
-        <p class="center-cta"><a class="cta" href="https://app.psstmsg.com/auth/slack"><img alt="Add to Slack" height="40" width="139" src="https://platform.slack-edge.com/img/add_to_slack.png" srcset="https://platform.slack-edge.com/img/add_to_slack.png 1x, https://platform.slack-edge.com/img/add_to_slack@2x.png 2x"></a></p>
       </section>
-
       <section id="faq">
         <h2>Questions</h2>
         <details><summary>Who can read my secret?</summary><p>Whoever clicks <b>Read message</b> first. Anyone in the conversation can see the envelope, so send it where only the intended person can see it, like a DM.</p></details>
         <details><summary>Can Psst read my messages?</summary><p>We store only the encrypted text. The key is in the Slack button, so the stored data alone can't be decrypted. To show the message to the reader, our server briefly decrypts it while handling the click and keeps no copy.</p></details>
         <details><summary>Does Slack see the message?</summary><p>The reader's private view is delivered through Slack, so Slack's systems carry it the way they carry any message. What Psst prevents is the secret sitting in channel history, search and exports.</p></details>
         <details><summary>How long do secrets last?</summary><p>Until they are read, or until they expire: 7 days by default, at most 30. Pick a date with the <code>/psst</code> form.</p></details>
+      </section>
+      <section class="final-cta">
+        <h2>Stop pasting passwords into channels.</h2>
+        <p>Add Psst to your workspace and send your first secret in under a minute.</p>
+        <a class="button with-icon" href="https://app.psstmsg.com/auth/slack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zM18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zM17.688 8.834a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zM15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zM15.165 17.688a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/></svg>Add to Slack</a>
       </section>
     </main>
 
