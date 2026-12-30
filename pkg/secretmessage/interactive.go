@@ -1,11 +1,9 @@
 package secretmessage
 
 import (
-	"encoding/json"
+	"context"
 	"errors"
-	"fmt"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -15,108 +13,52 @@ import (
 	"go.uber.org/zap"
 )
 
-func CallbackReadSecret(ctl *PublicController, c *gin.Context, i slack.InteractionCallback) {
-	hc := c.Request.Context()
-	secretID := strings.ReplaceAll(i.CallbackID, fmt.Sprintf("%s:", actions.ReadMessage), "")
+// readSecret takes the secret out of the store (read-once) and returns the message to
+// show the reader: the secret itself, or a notice saying why it can't be shown.
+func readSecret(ctl *PublicController, ctx context.Context, secretID string) slack.Message {
 	// Fetch and delete in one step, so a secret can only ever be read once.
 	// Expired secrets are removed by Redis TTL and look the same as already-read ones.
-	secret, getSecretErr := ctl.store.TakeSecret(hc, hash(secretID))
-	if getSecretErr != nil {
-		ctl.logger.Error("error retrieving secret from store", zap.Error(getSecretErr))
-		var res []byte
-		var code int
-		if errors.Is(getSecretErr, ErrNotFound) {
-			res, code = ctl.slackService.NewSlackInfoResponse(
-				":question: Secret not found",
-				"This Secret has already been retrieved or has expired",
-				true,
-				"secret_not_found")
-		} else {
-			res, code = ctl.slackService.NewSlackErrorResponse(
-				":x: Sorry, an error occurred",
-				"An error occurred attempting to retrieve secret",
-				false,
-				"secret_get_error")
-		}
-		c.Data(code, gin.MIMEJSON, res)
-		return
+	secret, err := ctl.store.TakeSecret(ctx, hash(secretID))
+	if errors.Is(err, ErrNotFound) {
+		return secretslack.InfoMessage(":question: Secret not found", "This secret has already been read or has expired.", true)
+	}
+	if err != nil {
+		ctl.logger.Error("error retrieving secret from store", zap.Error(err))
+		return secretslack.ErrorMessage(":x: Sorry, an error occurred", "Couldn't retrieve the secret. Please try again.", false)
 	}
 	ctl.count(EventSecretRead, "")
-
-	// Decrypt the secret
-	var secretDecrypted string
-	var decryptionErr error
-	secretDecrypted, decryptionErr = decrypt(secret.Value, secretID)
-	if decryptionErr != nil {
-		ctl.logger.Error("error decrypting secret", zap.Error(decryptionErr))
-		res, code := ctl.slackService.NewSlackErrorResponse(
-			":x: Sorry, an error occurred",
-			"An error occurred attempting to retrieve secret",
-			false,
-			"decrypt_error")
-		c.Data(code, gin.MIMEJSON, res)
-		return
-	}
-
-	response := slack.Message{
-		Msg: slack.Msg{
-			DeleteOriginal: true,
-			ResponseType:   slack.ResponseTypeEphemeral,
-			Attachments: []slack.Attachment{{
-				Title:      "Secret message",
-				Fallback:   "Secret message",
-				Text:       secretDecrypted,
-				CallbackID: fmt.Sprintf("%s:%v", actions.DeleteMessage, secretID),
-				Color:      secretslack.ColorBrand,
-				Footer: func() string {
-					footerText := "Only you can see this. It disappears when Slack reloads, or delete it now."
-					if notice := ctl.GetShutdownNotice(); notice != "" {
-						return fmt.Sprintf("%s\n%s", footerText, notice)
-					}
-					return footerText
-				}(),
-				Actions: []slack.AttachmentAction{{
-					Name:  "removeMessage",
-					Text:  ":x: Delete message",
-					Type:  "button",
-					Style: "danger",
-					Value: "removeMessage",
-				}},
-			}},
-		},
-	}
-	responseBytes, err := json.Marshal(response)
+	plaintext, err := decrypt(secret.Value, secretID)
 	if err != nil {
-		ctl.logger.Error("error marshalling response", zap.Error(err))
-		res, code := ctl.slackService.NewSlackErrorResponse(
-			":x: Sorry, an error occurred",
-			"An error occurred attempting to retrieve secret",
-			false,
-			"json_marshal_error")
-		c.Data(code, gin.MIMEJSON, res)
-		return
+		ctl.logger.Error("error decrypting secret", zap.Error(err))
+		return secretslack.ErrorMessage(":x: Sorry, an error occurred", "Couldn't decrypt the secret.", false)
 	}
-	c.Data(http.StatusOK, gin.MIMEJSON, responseBytes)
+	return revealedMessage(plaintext, ctl.GetShutdownNotice())
 }
 
-func CallbackDeleteSecret(ctl *PublicController, c *gin.Context, i slack.InteractionCallback) {
-	response := slack.Message{
-		Msg: slack.Msg{
-			DeleteOriginal: true,
-		},
-	}
-	responseBytes, err := json.Marshal(response)
-	if err != nil {
-		ctl.logger.Error("error marshalling response for delete secret", zap.Error(err))
-		res, code := ctl.slackService.NewSlackErrorResponse(
-			":x: Sorry, an error occurred",
-			"An error occurred attempting to delete secret",
-			false,
-			"json_marshal_error")
-		c.Data(code, gin.MIMEJSON, res)
+// HandleBlockActions handles Block Kit buttons. Slack ignores a message in the HTTP
+// reply to these, so replies go to the response_url and the request is acked with 200.
+func HandleBlockActions(ctl *PublicController, c *gin.Context, i slack.InteractionCallback) {
+	if len(i.ActionCallback.BlockActions) == 0 {
+		c.Status(http.StatusOK)
 		return
 	}
-	c.Data(http.StatusOK, gin.MIMEJSON, responseBytes)
+	ctx := c.Request.Context()
+	a := i.ActionCallback.BlockActions[0]
+	var msg slack.Message
+	switch a.ActionID {
+	case actions.ReadSecretAction:
+		msg = readSecret(ctl, ctx, a.Value)
+	case actions.DeleteSecretAction:
+		msg = slack.Message{Msg: slack.Msg{DeleteOriginal: true}}
+	default:
+		ctl.logger.Warn("unknown block action", zap.String("actionID", a.ActionID))
+		c.Status(http.StatusOK)
+		return
+	}
+	if err := ctl.slackService.DeliverViaResponseURL(ctx, i.ResponseURL, msg); err != nil {
+		ctl.logger.Error("error replying to block action", zap.String("actionID", a.ActionID), zap.Error(err))
+	}
+	c.Status(http.StatusOK)
 }
 
 func CallbackViewSubmission(ctl *PublicController, c *gin.Context, i slack.InteractionCallback) {

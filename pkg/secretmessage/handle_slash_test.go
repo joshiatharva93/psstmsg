@@ -117,8 +117,8 @@ var _ = Describe("/psst", func() {
 		})
 		It("should include the shutdown notice in the envelope footer", func() {
 			Expect(len(capturedMessage.Attachments)).To(BeNumerically(">", 0))
-			Expect(capturedMessage.Attachments[0].Footer).To(ContainSubstring(secretmessage.DefaultShutdownNoticeMessage))
-			Expect(capturedMessage.Attachments[0].Footer).To(ContainSubstring("https://psstmsg.com"))
+			Expect(messageText(capturedMessage)).To(ContainSubstring(secretmessage.DefaultShutdownNoticeMessage))
+			Expect(messageText(capturedMessage)).To(ContainSubstring("https://psstmsg.com"))
 		})
 	})
 
@@ -149,7 +149,7 @@ var _ = Describe("/psst", func() {
 			var msg slack.Message
 			b, _ := io.ReadAll(serverResponse.Body)
 			json.Unmarshal(b, &msg)
-			Expect(msg.Attachments[0].Text).To(MatchRegexp(`An error occurred`))
+			Expect(messageText(msg)).To(ContainSubstring(`An error occurred`))
 		})
 		It("should respond with 200", func() {
 			Expect(serverResponse.Code).To(Equal(http.StatusOK))
@@ -208,7 +208,7 @@ var _ = Describe("/psst", func() {
 			var msg slack.Message
 			b, _ := io.ReadAll(serverResponse.Body)
 			json.Unmarshal(b, &msg)
-			Expect(msg.Attachments[0].Text).To(MatchRegexp(`An error occurred`))
+			Expect(messageText(msg)).To(ContainSubstring(`An error occurred`))
 		})
 		It("should respond with 200", func() {
 			Expect(serverResponse.Code).To(Equal(http.StatusOK))

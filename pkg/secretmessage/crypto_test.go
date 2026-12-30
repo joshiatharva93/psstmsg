@@ -3,7 +3,6 @@ package secretmessage
 import (
 	"bytes"
 	"encoding/hex"
-	"reflect"
 	"strings"
 	"testing"
 )
@@ -34,20 +33,10 @@ func Test_hash(t *testing.T) {
 	}
 }
 
-func Test_deriveCryptoKeyLegacy(t *testing.T) {
-	want, _ := hex.DecodeString("8af774dc91d8be77e2baccfb8856c103")
-	if got := deriveCryptoKeyLegacy("my input string"); !reflect.DeepEqual(got, want) {
-		t.Errorf("deriveCryptoKeyLegacy() = %x, want %x", got, want)
-	}
-}
-
 func Test_deriveKeyV2(t *testing.T) {
 	k, err := deriveKeyV2("my input string")
 	if err != nil || len(k) != 32 {
 		t.Fatalf("deriveKeyV2() = %x, %v; want a 32-byte key", k, err)
-	}
-	if reflect.DeepEqual(k[:16], deriveCryptoKeyLegacy("my input string")) {
-		t.Error("v2 key must not be the MD5 key")
 	}
 	if hex.EncodeToString(k) == hash("my input string") {
 		t.Error("v2 key must not equal the stored lookup hash")
@@ -69,9 +58,8 @@ func Test_v2RoundTripAndFormat(t *testing.T) {
 	if _, err := decrypt(enc, "wrong"); err == nil {
 		t.Error("wrong secret ID must not decrypt")
 	}
-	// A v2 ciphertext with its prefix stripped must not open through the legacy path.
 	if _, err := decrypt(strings.TrimPrefix(enc, "v2:"), "monkey"); err == nil {
-		t.Error("v2 ciphertext must not decrypt as legacy")
+		t.Error("a value without the v2 prefix must not decrypt")
 	}
 }
 
@@ -95,12 +83,12 @@ func Test_decrypt(t *testing.T) {
 		wantErr bool
 	}{
 		{
-			name: "decrypts legacy (MD5-key) secrets sent before v2",
+			name: "rejects pre-v2 (MD5-key) values, which are no longer supported",
 			args: args{
 				input:      "30303030303030303030303029c9922a9be75ba2e6be5afd32d19387baea51fa577c0c51dc9809a54adb9085490f109237d15a3262a585",
 				passphrase: "monkey",
 			},
-			want: "the password is baseball123",
+			wantErr: true,
 		},
 	}
 	for _, tt := range tests {

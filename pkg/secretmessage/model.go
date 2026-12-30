@@ -5,7 +5,7 @@ import (
 )
 
 // Secret is an encrypted message. ID is sha256(secretID); the raw secretID (the
-// decryption key) only ever lives in the Slack message's CallbackID.
+// decryption key) only ever lives in the Read button's value in the Slack message.
 type Secret struct {
 	ID        string
 	ExpiresAt time.Time
