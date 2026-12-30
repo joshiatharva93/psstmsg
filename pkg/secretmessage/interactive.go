@@ -10,6 +10,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/joshiatharva93/psstmsg/pkg/secretmessage/actions"
+	"github.com/joshiatharva93/psstmsg/pkg/secretslack"
 	"github.com/slack-go/slack"
 	"go.uber.org/zap"
 )
@@ -25,7 +26,7 @@ func CallbackReadSecret(ctl *PublicController, c *gin.Context, i slack.Interacti
 		var res []byte
 		var code int
 		if errors.Is(getSecretErr, ErrNotFound) {
-			res, code = ctl.slackService.NewSlackErrorResponse(
+			res, code = ctl.slackService.NewSlackInfoResponse(
 				":question: Secret not found",
 				"This Secret has already been retrieved or has expired",
 				true,
@@ -66,9 +67,9 @@ func CallbackReadSecret(ctl *PublicController, c *gin.Context, i slack.Interacti
 				Fallback:   "Secret message",
 				Text:       secretDecrypted,
 				CallbackID: fmt.Sprintf("%s:%v", actions.DeleteMessage, secretID),
-				Color:      "#C5F04A",
+				Color:      secretslack.ColorBrand,
 				Footer: func() string {
-					footerText := "The above message is only visible to you and will disappear when your Slack client reloads. To remove it immediately, press the delete button"
+					footerText := "Only you can see this. It disappears when Slack reloads, or delete it now."
 					if notice := ctl.GetShutdownNotice(); notice != "" {
 						return fmt.Sprintf("%s\n%s", footerText, notice)
 					}

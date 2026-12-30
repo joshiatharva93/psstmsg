@@ -78,8 +78,26 @@ func (srv *SlackService) SendResponseUrlMessage(ctx context.Context, uri string,
 	return err
 }
 
+// Attachment bar colors. ColorBrand is a deeper lime than the site's #c5f04a so the
+// bar stays visible on Slack's light theme as well as the dark one.
+const (
+	ColorBrand = "#74A00F"
+	ColorInfo  = "#9097A3"
+	ColorError = "#E5484D"
+)
+
 // NewSlackErrorResponse Constructs a json response for an ephemeral message back to a user
 func (srv *SlackService) NewSlackErrorResponse(title string, text string, deleteOriginal bool, callbackID string) ([]byte, int) {
+	return srv.newEphemeralResponse(title, text, deleteOriginal, callbackID, ColorError)
+}
+
+// NewSlackInfoResponse is NewSlackErrorResponse for outcomes that aren't errors, such as
+// a secret that was already read or has expired.
+func (srv *SlackService) NewSlackInfoResponse(title string, text string, deleteOriginal bool, callbackID string) ([]byte, int) {
+	return srv.newEphemeralResponse(title, text, deleteOriginal, callbackID, ColorInfo)
+}
+
+func (srv *SlackService) newEphemeralResponse(title string, text string, deleteOriginal bool, callbackID string, color string) ([]byte, int) {
 	responseCode := http.StatusOK
 	response := slack.Message{
 		Msg: slack.Msg{
@@ -90,7 +108,7 @@ func (srv *SlackService) NewSlackErrorResponse(title string, text string, delete
 				Fallback:   title,
 				Text:       text,
 				CallbackID: callbackID,
-				Color:      "#FF0000",
+				Color:      color,
 			}},
 		},
 	}
