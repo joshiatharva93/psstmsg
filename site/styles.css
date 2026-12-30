@@ -195,7 +195,6 @@ nav a[aria-current="page"] { color: var(--ink); }
 .trust svg { color: var(--brand); margin-top: 1px; }
 .trust b { color: var(--ink); font-weight: 600; }
 .trust a { color: inherit; text-decoration-color: rgba(197, 240, 74, 0.5); }
-.home #faq details, .home #faq h2 { max-width: 780px; }
 
 @media (max-width: 900px) {
   .stage { grid-template-columns: 1fr; }
