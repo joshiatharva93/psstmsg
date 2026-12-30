@@ -16,6 +16,23 @@ function showError(msg) {
   err.hidden = !msg;
 }
 
+// replay restarts a one-shot CSS animation class on el.
+function replay(el, cls) {
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+}
+
+// "Write a note" buttons further down scroll back up and put the cursor in the note.
+for (const a of document.querySelectorAll("[data-focus-note]")) {
+  a.addEventListener("click", (e) => {
+    e.preventDefault();
+    const target = form.hidden ? $("again") : note;
+    target.scrollIntoView({ block: "center" });
+    target.focus({ preventScroll: true });
+  });
+}
+
 const expiryText = { "1h": "1 hour", "1d": "1 day", "7d": "7 days" };
 
 form.addEventListener("submit", async (e) => {
@@ -47,9 +64,12 @@ form.addEventListener("submit", async (e) => {
       : `Expires in ${expiryText[expires]} if unread.`;
     // Forget the plaintext and password on this page.
     form.reset();
+    document.dispatchEvent(new CustomEvent("psst:sealed", { detail: { id: sealed.id, password: !!pw, expires, verifier: sealed.verifier, ciphertext: sealed.ciphertext } }));
     updateCount();
     form.hidden = true;
     result.hidden = false;
+    replay(result, "appear");
+    replay(link, "flash");
     link.focus();
     link.select();
   } catch (ex) {
@@ -67,13 +87,19 @@ copyBtn.addEventListener("click", async () => {
     link.select();
     document.execCommand("copy");
   }
-  copyBtn.textContent = "Copied";
-  setTimeout(() => (copyBtn.textContent = "Copy"), 2000);
+  copyBtn.textContent = "Copied ✓";
+  copyBtn.classList.add("done");
+  setTimeout(() => {
+    copyBtn.textContent = "Copy";
+    copyBtn.classList.remove("done");
+  }, 2000);
 });
 
 $("again").addEventListener("click", () => {
   link.value = "";
   result.hidden = true;
   form.hidden = false;
+  replay(form, "appear");
+  document.dispatchEvent(new Event("psst:reset"));
   note.focus();
 });

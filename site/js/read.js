@@ -68,7 +68,9 @@ $("st-ready").addEventListener("submit", async (e) => {
     $("note").value = await unseal(aesKey, body.ciphertext);
     // The note is gone from the server; drop the key from the address bar and history too.
     history.replaceState(null, "", "/note");
+    await burn($("st-ready"));
     show("st-open");
+    $("st-open").classList.add("appear");
     $("note").focus();
   } catch (ex) {
     if (ex instanceof TypeError) showError("Couldn't reach Psst. Check your connection and try again.");
@@ -80,6 +82,17 @@ $("st-ready").addEventListener("submit", async (e) => {
   }
 });
 
+// burn plays the sealed card's burn-away animation and resolves when it ends (at once
+// for reduced motion, where the animation is turned off).
+function burn(el) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return Promise.resolve();
+  return new Promise((resolve) => {
+    el.addEventListener("animationend", resolve, { once: true });
+    setTimeout(resolve, 1200); // in case animationend never fires
+    el.classList.add("burn");
+  });
+}
+
 $("copy").addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText($("note").value);
@@ -87,8 +100,12 @@ $("copy").addEventListener("click", async () => {
     $("note").select();
     document.execCommand("copy");
   }
-  $("copy").textContent = "Copied";
-  setTimeout(() => ($("copy").textContent = "Copy"), 2000);
+  $("copy").textContent = "Copied ✓";
+  $("copy").classList.add("done");
+  setTimeout(() => {
+    $("copy").textContent = "Copy";
+    $("copy").classList.remove("done");
+  }, 2000);
 });
 
 // A different link pasted into this tab only changes the fragment: start over for it.
