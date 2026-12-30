@@ -11,6 +11,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/joshiatharva93/psstmsg/pkg/secretmessage/actions"
+	"github.com/joshiatharva93/psstmsg/pkg/secretslack"
 	"github.com/slack-go/slack"
 	"go.uber.org/zap"
 )
@@ -35,7 +36,7 @@ func PrepareAndSendSecretEnvelope(ctl *PublicController, c *gin.Context, teamID 
 	}
 	ctl.count(EventSecretSent, teamID)
 
-	footerMsg := fmt.Sprintf("Message expires <!date^%d^{date_pretty}|%s>", sec.ExpiresAt.Unix(), sec.ExpiresAt.Format("2006-01-02 15:04 MST"))
+	footerMsg := fmt.Sprintf("One read only · Expires <!date^%d^{date_pretty}|%s> · <%s/slack|Psst>", sec.ExpiresAt.Unix(), sec.ExpiresAt.Format("2006-01-02 15:04 MST"), ctl.config.SiteURL)
 	if notice := ctl.GetShutdownNotice(); notice != "" {
 		footerMsg = fmt.Sprintf("%s\n%s", footerMsg, notice)
 	}
@@ -47,7 +48,7 @@ func PrepareAndSendSecretEnvelope(ctl *PublicController, c *gin.Context, teamID 
 				Title:      fmt.Sprintf("%v sent a secret message", UserName),
 				Fallback:   fmt.Sprintf("%v sent a secret message", UserName),
 				CallbackID: fmt.Sprintf("%s:%v", actions.ReadMessage, secretID),
-				Color:      "#C5F04A",
+				Color:      secretslack.ColorBrand,
 				Footer:     footerMsg,
 				Actions: []slack.AttachmentAction{{
 					Name:  "readMessage",
