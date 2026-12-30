@@ -71,7 +71,7 @@ func revealedMessage(secretText, notice string) slack.Message {
 	return slack.Message{Msg: slack.Msg{
 		DeleteOriginal: true,
 		ResponseType:   slack.ResponseTypeEphemeral,
-		Attachments:    coloredBlocks("Secret message", secretslack.ColorBrand, blocks...),
+		Attachments:    coloredBlocks("Secret message", secretslack.ColorInfo, blocks...),
 	}}
 }
 

@@ -100,7 +100,7 @@ func TestBlockKit_SendReadAndReadAgain(t *testing.T) {
 	secretID := findButtonValue(t, env, "psst_read_secret")
 	assert.NotContains(t, asJSON(env), "line one", "the envelope must not contain the secret")
 
-	// 2. The first click shows the secret to the reader, then deletes the envelope.
+	// 2. The first click shows the secret (grey: read) to the reader, then deletes the envelope.
 	w = doHttpRequest(r, strings.NewReader(blockActionPayload("psst_read_secret", secretID).Encode()), form, "POST", "/interactive")
 	require.Equal(t, http.StatusOK, w.Code)
 	assert.Empty(t, w.Body.String(), "block actions are acked with an empty 200")
@@ -110,6 +110,7 @@ func TestBlockKit_SendReadAndReadAgain(t *testing.T) {
 	assert.Equal(t, false, got[0]["delete_original"])
 	assert.Equal(t, false, got[0]["replace_original"])
 	assert.Contains(t, asJSON(got[0]), `line one\nline *two*`, "secret shown as plain text, newlines kept")
+	assert.Equal(t, "#9097A3", got[0]["attachments"].([]any)[0].(map[string]any)["color"], "read messages are grey")
 	findButtonValue(t, got[0], "psst_delete_secret")
 	assert.Equal(t, true, got[1]["delete_original"])
 	assert.Empty(t, secretKeys(mr), "the secret is gone after one read")

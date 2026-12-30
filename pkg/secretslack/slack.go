@@ -79,7 +79,8 @@ func (srv *SlackService) SendResponseUrlMessage(ctx context.Context, uri string,
 }
 
 // Attachment bar colors. ColorBrand is a deeper lime than the site's #c5f04a so the
-// bar stays visible on Slack's light theme as well as the dark one.
+// bar stays visible on Slack's light theme as well as the dark one. Lime marks an
+// unread envelope; grey marks a secret once read (revealed, or already read).
 const (
 	ColorBrand = "#74A00F"
 	ColorInfo  = "#9097A3"
