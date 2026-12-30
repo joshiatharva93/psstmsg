@@ -17,81 +17,137 @@
   <link rel="stylesheet" href="/styles.css">
   <meta name="psst-api" content="https://app.psstmsg.com">
 </head>
-<body>
+<body class="home">
   <div class="wrap">
     <header class="site">
       <a class="logo" href="/"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#c5f04a"/><path d="M152 120 H360 A40 40 0 0 1 400 160 V304 A40 40 0 0 1 360 344 H222 L158 404 L166 344 H152 A40 40 0 0 1 112 304 V160 A40 40 0 0 1 152 120 Z" fill="#0c0e12"/><circle cx="256" cy="206" r="36" fill="#c5f04a"/><path d="M238 226 L222 296 H290 L274 226 Z" fill="#c5f04a"/></svg>Psst</a>
       <nav><a href="/" aria-current="page">Notes</a><a href="/slack">Slack</a></nav>
     </header>
     <main>
-      <div class="hero hero-tight">
-        <h1>Send a note that self-destructs after one read.</h1>
+      <div class="home-hero">
+        <p class="eyebrow"><span class="dot" aria-hidden="true"></span>Open source &middot; No sign-up &middot; No trackers</p>
+        <h1>Send a note that self-destructs after <span class="hl">one read</span>.</h1>
         <p class="lede">It's encrypted in your browser before it leaves your device, so we can't read it. The first person to open the link sees it, and then it's gone.</p>
       </div>
 
-      <form id="compose" class="panel" novalidate>
-        <label for="note" class="sr-only">Your note</label>
-        <textarea id="note" name="note" rows="8" maxlength="10000" placeholder="Write your note: a password, an API key, anything private…" required autofocus></textarea>
-        <div class="row between">
-          <span id="count" class="fine mt0" aria-live="polite">0 / 10,000</span>
-        </div>
-        <div class="options">
-          <label class="field">Expires if unread
-            <select id="expires" name="expires">
-              <option value="1h">in 1 hour</option>
-              <option value="1d">in 1 day</option>
-              <option value="7d" selected>in 7 days</option>
-            </select>
-          </label>
-          <details id="pw-box" class="pw-box">
-            <summary>Add a password (optional)</summary>
-            <div class="options">
-              <label class="field">Password<input id="pw" type="password" autocomplete="new-password"></label>
-              <label class="field">Confirm password<input id="pw2" type="password" autocomplete="new-password"></label>
+      <div class="stage">
+        <div class="stage-main">
+          <form id="compose" class="panel composer" novalidate>
+            <label for="note" class="sr-only">Your note</label>
+            <textarea id="note" name="note" rows="8" maxlength="10000" placeholder="Write your note: a password, an API key, anything private…" required autofocus></textarea>
+            <div class="row between">
+              <span id="count" class="fine mt0" aria-live="polite">0 / 10,000</span>
             </div>
-            <p class="fine mt0">The reader needs it too. Send it separately from the link. We can't recover it.</p>
-          </details>
-        </div>
-        <p id="compose-error" class="error" role="alert" hidden></p>
-        <button id="create" class="button" type="submit">Create secret link</button>
-      </form>
+            <div class="options">
+              <label class="field">Expires if unread
+                <select id="expires" name="expires">
+                  <option value="1h">in 1 hour</option>
+                  <option value="1d">in 1 day</option>
+                  <option value="7d" selected>in 7 days</option>
+                </select>
+              </label>
+              <details id="pw-box" class="pw-box">
+                <summary>Add a password (optional)</summary>
+                <div class="options">
+                  <label class="field">Password<input id="pw" type="password" autocomplete="new-password"></label>
+                  <label class="field">Confirm password<input id="pw2" type="password" autocomplete="new-password"></label>
+                </div>
+                <p class="fine mt0">The reader needs it too. Send it separately from the link. We can't recover it.</p>
+              </details>
+            </div>
+            <p id="compose-error" class="error" role="alert" hidden></p>
+            <button id="create" class="button" type="submit">Create secret link</button>
+          </form>
 
-      <div id="result" class="panel" hidden>
-        <h2 class="mt0">Your link is ready</h2>
-        <div class="row">
-          <label for="link" class="sr-only">Secret link</label>
-          <input id="link" class="link" type="text" readonly>
-          <button id="copy" class="button" type="button">Copy</button>
+          <div id="result" class="panel composer" hidden>
+            <h2 class="mt0">Your link is ready</h2>
+            <div class="row">
+              <label for="link" class="sr-only">Secret link</label>
+              <input id="link" class="link" type="text" readonly>
+              <button id="copy" class="button" type="button">Copy</button>
+            </div>
+            <p id="result-info" class="fine"></p>
+            <p class="fine">Copy it now: we can't show it again. The note is deleted as soon as it's opened.</p>
+            <button id="again" class="button secondary" type="button">Write another note</button>
+          </div>
         </div>
-        <p id="result-info" class="fine"></p>
-        <p class="fine">Copy it now: we can't show it again. The note is deleted as soon as it's opened.</p>
-        <button id="again" class="button secondary" type="button">Write another note</button>
+
+        <aside class="server-view" aria-labelledby="sv-title">
+          <div class="sv-head">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+            <h2 id="sv-title">What our server sees</h2>
+            <span id="sv-state" class="sv-state">waiting</span>
+          </div>
+          <p id="sv-cipher" class="sv-cipher" aria-live="off"><span class="sv-empty">Start typing. Your note appears here the way we receive it: scrambled.</span></p>
+          <p id="sv-foot" class="sv-foot">The exact request your browser sends, encrypted with real AES-256-GCM. This preview uses a throwaway key; your link gets its own.</p>
+        </aside>
       </div>
 
+      <ul class="trust" aria-label="Why Psst can't read your notes">
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span><b>AES-256-GCM</b> in your browser</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3M21 12v2"/></svg><span><b>The key stays in the link</b>, never sent to us</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c2 3 5 4.5 5 9a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.5 1.5 1.5 2.5 3 2.5-1-2-.5-5 0-7z"/></svg><span><b>Read once</b>, then deleted</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg><span><a href="https://github.com/joshiatharva93/psstmsg"><b>Open source</b></a> (AGPL-3.0)</span></li>
+      </ul>
+
       <section id="how">
-        <h2>How it works</h2>
-        <div class="grid">
-          <div class="card"><h3>1. Write</h3><p>Type your note and create a link. Your browser encrypts it with a key that only exists in that link.</p></div>
-          <div class="card"><h3>2. Share the link</h3><p>Send it by chat, email or text. Link previews can't open it: the reader has to click <b>Reveal</b>.</p></div>
-          <div class="card"><h3>3. Read once, then gone</h3><p>The first person to reveal it reads it, and it's deleted. Unopened notes expire on their own.</p></div>
+        <p class="kicker">How it works</p>
+        <h2>The key never leaves the link.</h2>
+        <div class="anatomy" aria-label="Parts of a Psst link">
+          <div class="anatomy-link"><span class="seg seg-server">psstmsg.com/note#</span><span class="seg seg-key">q3Xk9vT2bLp0aZ8wYc1RfE</span></div>
+          <div class="anatomy-notes">
+            <div class="an an-server"><b>Our server gets this part</b><span>It knows a note was asked for, and nothing more.</span></div>
+            <div class="an an-key"><b>This part is the key</b><span>Browsers never send what comes after <code>#</code> to any server, including ours.</span></div>
+          </div>
         </div>
+        <ol class="steps-row">
+          <li><span class="num">1</span><div><h3>Write</h3><p>Type your note. Your browser encrypts it with a fresh key and puts that key in the link.</p></div></li>
+          <li><span class="num">2</span><div><h3>Share the link</h3><p>Send it by chat, email or text. Link previews can't open it: the reader has to click <b>Reveal</b>.</p></div></li>
+          <li><span class="num">3</span><div><h3>Read once, then gone</h3><p>The first person to reveal it reads it, and it's deleted. Unopened notes expire on their own.</p></div></li>
+        </ol>
       </section>
 
       <section>
-        <h2>Built so we can't read it</h2>
-        <div class="grid">
-          <div class="card"><h3>Encrypted before it leaves you</h3><p>AES-256 encryption runs in your browser. The key is in the part of the link after <code>#</code>, which browsers never send to any server, including ours.</p></div>
-          <div class="card"><h3>Truly read-once</h3><p>Opening and deleting happen in one step on our side, so a note can't be read twice, even by two people clicking at the same moment.</p></div>
-          <div class="card"><h3>No ads, no trackers</h3><p>No third-party scripts run on this page. Nothing else can see what you type.</p></div>
+        <p class="kicker">Security</p>
+        <h2>Built so we can't read it.</h2>
+        <div class="bento">
+          <div class="tile tile-big">
+            <h3>Encrypted before it leaves you</h3>
+            <p>AES-256-GCM runs in your browser. We only ever receive scrambled text and a lookup ID, so there's nothing for us, a hacker or a subpoena to read.</p>
+            <div class="seal-demo" aria-hidden="true">
+              <div class="sd-line sd-plain">the staging db password is hunter2</div>
+              <div class="sd-arrow">&darr; encrypted in your browser</div>
+              <div class="sd-line sd-cipher">kQ9vZ1x_7HcPq2LwT0bRf4sYmE8uNa3dGjVo6iXe5Ck</div>
+            </div>
+          </div>
+          <div class="tile">
+            <h3>Truly read-once</h3>
+            <p>Opening and deleting happen in one step on our side, so a note can't be read twice, even by two people clicking at the same moment.</p>
+          </div>
+          <div class="tile">
+            <h3>Safe from link previews</h3>
+            <p>Chat apps that preview links can't burn your note. Nothing opens until a person clicks <b>Reveal</b>.</p>
+          </div>
+          <div class="tile">
+            <h3>No ads, no trackers</h3>
+            <p>No third-party scripts run on this site, and no accounts. Nothing else can see what you type.</p>
+          </div>
         </div>
       </section>
 
-      <section>
-        <h2>Use Psst in Slack</h2>
-        <div class="callout">
-          <p class="mt0">Send secrets without leaving Slack: type <code>/psst your message</code> and your teammate reads it once.</p>
-          <p class="mb0"><a href="/slack">Get Psst for Slack &rarr;</a></p>
+      <section class="slack-band">
+        <div class="slack-copy">
+          <p class="kicker">Psst for Slack</p>
+          <h2>Secrets that don't live in your channel history.</h2>
+          <p>Type <code>/psst your message</code>. The channel sees a sealed envelope; the first teammate to open it reads it privately, and it's gone.</p>
+          <p class="mb0"><a class="button with-icon" href="/slack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zM18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zM17.688 8.834a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zM15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zM15.165 17.688a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/></svg>Get Psst for Slack</a></p>
         </div>
+        <figure class="demo-video">
+          <video muted loop playsinline preload="none" poster="/media/slack-demo.jpg" width="960" height="448" aria-label="Screen recording: someone types /psst with a password in Slack, the channel gets a sealed envelope, a click on Read message shows the secret privately, and Delete message removes it.">
+            <source src="/media/slack-demo.webm" type="video/webm">
+            <source src="/media/slack-demo.mp4" type="video/mp4">
+          </video>
+        </figure>
       </section>
 
       <section id="faq">
@@ -101,6 +157,12 @@
         <details><summary>What happens if the password is wrong?</summary><p>The note stays put and the reader can try again. After 5 wrong attempts it's deleted.</p></details>
         <details><summary>How long do notes last?</summary><p>Until they're opened, or until they expire: 1 hour, 1 day or 7 days, your choice.</p></details>
       </section>
+
+      <section class="final-cta">
+        <h2>Got something you shouldn't paste in chat?</h2>
+        <p>Turn it into a link that works once. No sign-up, nothing to install.</p>
+        <a class="button" href="#compose" data-focus-note>Write a note</a>
+      </section>
     </main>
     <footer class="site">
       <span>&copy; 2026 Psst &middot; <a href="https://psstmsg.com">psstmsg.com</a></span>
@@ -108,5 +170,7 @@
     </footer>
   </div>
   <script type="module" src="/js/compose.js"></script>
+  <script type="module" src="/js/server-view.js"></script>
+  <script type="module" src="/js/demo-video.js"></script>
 </body>
 </html>
